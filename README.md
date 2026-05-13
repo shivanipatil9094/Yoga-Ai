@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Yoga AI Trainer — Final Year Major Project
 
 ## HOW TO RUN (3 steps)
