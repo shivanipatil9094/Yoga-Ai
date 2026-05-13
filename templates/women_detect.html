@@ -1,0 +1,501 @@
+{% extends "base.html" %}
+{% block title %}{{ pose.name }} – Women's Live Detection{% endblock %}
+
+{% block extra_css %}
+<style>
+--wc: {{ issue.color }};
+.detect-page{display:flex;flex-direction:column;height:calc(100vh - 65px);overflow:hidden}
+.detect-header{display:flex;align-items:center;justify-content:space-between;padding:12px 24px;border-bottom:1px solid var(--border);background:var(--bg2);flex-shrink:0}
+.detect-pose-info{display:flex;flex-direction:column;align-items:flex-end}
+.d-pose-name{font-weight:600;font-size:.95rem}
+.d-pose-num{font-size:.75rem;color:var(--text-dim)}
+.d-women-badge{font-size:.65rem;color:#f472b6;background:rgba(244,114,182,.1);border:1px solid rgba(244,114,182,.25);border-radius:50px;padding:2px 8px;margin-top:2px}
+.detect-layout{display:grid;grid-template-columns:1fr 340px;flex:1;overflow:hidden;min-height:0}
+.webcam-section{position:relative;background:#000;overflow:hidden}
+.cam-wrapper{position:relative;width:100%;height:100%}
+#videoFeed{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block}
+#poseCanvas{position:absolute;top:0;left:0;width:100%;height:100%;transform:scaleX(-1);pointer-events:none}
+.cam-overlay-top{position:absolute;top:14px;left:14px;display:flex;align-items:center;gap:8px;z-index:10}
+.pose-timer-display{position:relative;width:76px;height:76px}
+.timer-ring{width:100%;height:100%;transform:rotate(-90deg)}
+.ring-bg{fill:none;stroke:rgba(255,255,255,.12);stroke-width:6}
+.ring-fg{fill:none;stroke:#f472b6;stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+.timer-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:700;color:#fff}
+.hud-badge{background:rgba(0,0,0,.72);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:7px 12px;display:flex;flex-direction:column;align-items:center;min-width:72px}
+.hud-label{font-size:.6rem;color:#666;text-transform:uppercase;letter-spacing:.1em}
+.hud-val{font-size:1.3rem;font-weight:700;color:#f472b6;line-height:1.1}
+.hud-sub{font-size:.62rem;color:#666;margin-top:1px}
+.breathing-overlay{position:absolute;bottom:76px;left:50%;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:8px;z-index:10}
+.breath-circle{width:56px;height:56px;border-radius:50%;border:2px solid #F5C842;background:rgba(245,200,66,.08);transition:transform 4s ease-in-out}
+.breath-circle.inhale{transform:scale(1.5);background:rgba(245,200,66,.2)}
+.breath-circle.exhale{transform:scale(1)}
+.breath-text{font-size:.82rem;font-weight:600;color:#F5C842;background:rgba(0,0,0,.65);padding:3px 12px;border-radius:50px}
+.feedback-overlay{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);z-index:10;white-space:nowrap}
+.feedback-pill{background:rgba(0,0,0,.75);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.1);border-radius:50px;padding:7px 20px;font-size:.88rem;color:#fff;font-weight:500;transition:all .3s}
+.feedback-pill.good{border-color:#00C896;color:#00C896}
+.feedback-pill.warn{border-color:#F5C842;color:#F5C842}
+.start-overlay,.next-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.82);backdrop-filter:blur(6px);z-index:20}
+.start-card,.next-card{background:#161B22;border:1px solid rgba(244,114,182,.2);border-radius:16px;padding:38px;text-align:center;max-width:340px}
+.start-pose-name{font-family:'Cormorant Garamond',serif;font-size:1.9rem;font-weight:400;margin-bottom:6px}
+.start-badge{display:inline-block;font-size:.65rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;background:rgba(244,114,182,.1);border:1px solid rgba(244,114,182,.3);color:#f472b6;border-radius:50px;padding:3px 12px;margin-bottom:12px}
+.start-card p{color:#8B949E;margin-bottom:22px;line-height:1.6;font-size:.9rem}
+.start-detect-btn{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#f472b6,#db2777);color:#fff;font-weight:700;font-size:1rem;border:none;border-radius:10px;padding:13px 30px;cursor:pointer;transition:all .2s;font-family:'DM Sans',sans-serif}
+.start-detect-btn:hover{transform:scale(1.04)}
+.start-detect-btn:disabled{opacity:.5;cursor:not-allowed}
+.next-check{font-size:3rem;margin-bottom:10px}
+.next-card h3{font-size:1.4rem;margin-bottom:8px}
+.next-score{font-size:1.9rem;font-weight:700;color:#f472b6;margin-bottom:10px}
+.next-card p{color:#8B949E;margin-bottom:6px;font-size:.88rem}
+.next-countdown{font-size:.82rem;color:#484F58;margin-bottom:14px}
+.next-btn,.finish-btn{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#f472b6,#db2777);color:#fff;font-weight:700;font-size:.92rem;border-radius:10px;padding:11px 26px;transition:all .2s}
+.next-btn:hover,.finish-btn:hover{transform:scale(1.03)}
+.detect-side{background:#161B22;border-left:1px solid rgba(255,255,255,.08);overflow-y:auto;display:flex;flex-direction:column}
+.side-card{padding:18px 18px 14px;border-bottom:1px solid rgba(255,255,255,.06)}
+.side-card h4{font-size:.68rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#484F58;margin-bottom:10px}
+.side-steps{padding-left:16px;display:flex;flex-direction:column;gap:5px}
+.side-steps li{font-size:.78rem;color:#8B949E;line-height:1.4}
+.joint-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.joint-name{font-size:.7rem;color:#8B949E;width:88px;flex-shrink:0}
+.joint-bar-wrap{flex:1;height:6px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden}
+.joint-bar{height:100%;width:0%;border-radius:3px;background:#f472b6;transition:width .5s,background .5s}
+.joint-status{font-size:.7rem;font-weight:700;width:34px;text-align:right}
+.correction-item{font-size:.8rem;color:#F5C842;background:rgba(245,200,66,.07);border:1px solid rgba(245,200,66,.2);border-radius:8px;padding:7px 11px;margin-bottom:5px}
+.no-correction{font-size:.8rem;color:#f472b6}
+.precaution-bar{background:rgba(251,113,133,.08);border-bottom:1px solid rgba(251,113,133,.15);padding:8px 18px;font-size:.72rem;color:#fca5a5;display:flex;align-items:center;gap:6px;flex-shrink:0}
+#camStatusMsg{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#fff;font-size:.95rem;text-align:center;z-index:5;background:rgba(0,0,0,.6);padding:12px 20px;border-radius:10px}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="detect-page">
+  <div class="detect-header">
+    <a href="/women/{{ issue_id }}/instruction/{{ pose.id }}" class="back-btn">&#8592; Instructions</a>
+    <div class="detect-pose-info">
+      <span class="d-pose-name">{{ pose.name }}</span>
+      <span class="d-pose-num">Pose {{ pose_index + 1 }} / {{ total_poses }} &nbsp;·&nbsp; {{ issue.title }}</span>
+      <span class="d-women-badge">🌸 Women's Special</span>
+    </div>
+  </div>
+
+  {% if pose.precaution %}
+  <div class="precaution-bar">⚠️ {{ pose.precaution }}</div>
+  {% endif %}
+
+  <div class="detect-layout">
+    <!-- WEBCAM -->
+    <div class="webcam-section">
+      <div class="cam-wrapper">
+        <video id="videoFeed" autoplay playsinline muted></video>
+        <canvas id="poseCanvas"></canvas>
+        <div id="camStatusMsg">📷 Requesting camera…</div>
+
+        <!-- HUD -->
+        <div class="cam-overlay-top">
+          <div class="pose-timer-display">
+            <svg class="timer-ring" viewBox="0 0 80 80">
+              <circle class="ring-bg" cx="40" cy="40" r="35"/>
+              <circle class="ring-fg" id="timerRing" cx="40" cy="40" r="35"
+                      stroke-dasharray="220" stroke-dashoffset="0"/>
+            </svg>
+            <span class="timer-num" id="timerNum">{{ pose.duration }}</span>
+          </div>
+          <div class="hud-badge">
+            <span class="hud-label">Accuracy</span>
+            <span class="hud-val" id="accVal">--</span>
+            <span class="hud-sub" id="accMethod">angle</span>
+          </div>
+        </div>
+
+        <!-- Breathing -->
+        <div class="breathing-overlay" id="breathingOverlay">
+          <div class="breath-circle" id="breathCircle"></div>
+          <div class="breath-text" id="breathText">Get Ready</div>
+        </div>
+
+        <!-- Feedback -->
+        <div class="feedback-overlay">
+          <div class="feedback-pill" id="feedbackPill">📷 Allow camera then click Start Detection</div>
+        </div>
+
+        <!-- Start overlay -->
+        <div class="start-overlay" id="startOverlay">
+          <div class="start-card">
+            <div class="start-badge">🌸 Women's Yoga</div>
+            <div class="start-pose-name">{{ pose.name }}</div>
+            <p id="startMsg">Stand 2–3 m from camera so your full body is visible.</p>
+            <button class="start-detect-btn" id="startBtn" onclick="startDetection()">▶ Start Detection</button>
+          </div>
+        </div>
+
+        <!-- Next / Done overlay -->
+        <div class="next-overlay" id="nextOverlay" style="display:none;">
+          <div class="next-card">
+            <div class="next-check">✅</div>
+            <h3>Pose Complete!</h3>
+            <div class="next-score" id="nextScore">-- %</div>
+            {% if next_pose %}
+            <p>Next: <strong>{{ next_pose.name }}</strong></p>
+            <div class="next-countdown" id="nextCountdown">Moving in 5…</div>
+            <a href="/women/{{ issue_id }}/instruction/{{ next_pose.id }}" class="next-btn" id="nextBtn">
+              Next Pose →
+            </a>
+            {% else %}
+            <p>🎉 All women's poses complete!</p>
+            <a href="/women/{{ issue_id }}/summary" class="finish-btn">View Summary →</a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SIDE PANEL -->
+    <div class="detect-side">
+      <div class="side-card">
+        <h4>Steps</h4>
+        <ol class="side-steps">
+          {% for s in pose.steps %}<li>{{ s }}</li>{% endfor %}
+        </ol>
+      </div>
+      <div class="side-card">
+        <h4>Joint Analysis</h4>
+        {% for joint in pose.keyAngles %}
+        <div class="joint-row">
+          <div class="joint-name">{{ joint.replace('_',' ').title() }}</div>
+          <div class="joint-bar-wrap"><div class="joint-bar" id="bar-{{ joint }}"></div></div>
+          <div class="joint-status" id="status-{{ joint }}">--</div>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="side-card">
+        <h4>💡 Corrections</h4>
+        <div id="correctionsList"><p class="no-correction">Waiting for pose…</p></div>
+      </div>
+      {% if pose.precaution %}
+      <div class="side-card">
+        <h4>⚠️ Precaution</h4>
+        <p style="font-size:.78rem;color:#fca5a5;line-height:1.5;">{{ pose.precaution }}</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- TensorFlow.js -->
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.10.0/dist/tf.min.js"></script>
+<script src="{{ url_for('static', filename='js/pose_classifier.js') }}"></script>
+<!-- MediaPipe -->
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
+
+<script>
+// ── Data from Flask ──────────────────────────────────────
+const POSE_DATA = {
+    name:        "{{ pose.name }}",
+    id:          "{{ pose.id }}",
+    duration:    {{ pose.duration }},
+    keyAngles:   {{ pose.keyAngles   | tojson }},
+    corrections: {{ pose.corrections | tojson }},
+    breathing:   {{ pose.breathing   | tojson }}
+};
+const ISSUE_ID   = "{{ issue_id }}";
+const POSE_INDEX = {{ pose_index }};
+const TOTAL_POSES= {{ total_poses }};
+const SESSION_KEY = "yoga_acc_women_" + ISSUE_ID;
+{% if next_pose %}const HAS_NEXT = true;{% else %}const HAS_NEXT = false;{% endif %}
+
+// ── State ────────────────────────────────────────────────
+let isDetecting    = false;
+let timerInterval  = null;
+let breathInterval = null;
+let timeLeft       = POSE_DATA.duration;
+let accuracyScores = [];
+let poseDetector   = null;
+let dlReady        = false;
+
+const videoEl = document.getElementById('videoFeed');
+const canvas  = document.getElementById('poseCanvas');
+const ctx     = canvas.getContext('2d');
+
+// Watch for DL model
+const dlCheck = setInterval(() => {
+    if (yogaClassifier && yogaClassifier.isLoaded) {
+        clearInterval(dlCheck);
+        dlReady = true;
+        document.getElementById('accMethod').textContent = 'AI blend';
+    }
+}, 500);
+
+// ════════════════════════════════════════════════════════
+//  PRODUCTION SCORING ENGINE — 8 Anti-False-Positive Gates
+// ════════════════════════════════════════════════════════
+const VISIBILITY_MIN      = 0.55;
+const CORE_VISIBILITY_MIN = 0.60;
+const MIN_BODY_COVERAGE   = 0.18;
+const MIN_JOINTS_REQUIRED = 0.60;
+const MISMATCH_HARD_ZERO  = 50;
+const POSE_MISMATCH_LIMIT = 0.70;
+const DEGREES_PER_POINT   = 1.8;
+
+const LM = {
+    nose:0, left_shoulder:11, right_shoulder:12,
+    left_elbow:13, right_elbow:14, left_wrist:15, right_wrist:16,
+    left_hip:23, right_hip:24, left_knee:25, right_knee:26,
+    left_ankle:27, right_ankle:28
+};
+const CORE_LANDMARKS = [11, 12, 23, 24];
+const CONN = {
+    left_elbow:    ['left_shoulder','left_elbow','left_wrist'],
+    right_elbow:   ['right_shoulder','right_elbow','right_wrist'],
+    left_shoulder: ['left_elbow','left_shoulder','left_hip'],
+    right_shoulder:['right_elbow','right_shoulder','right_hip'],
+    left_hip:      ['left_shoulder','left_hip','left_knee'],
+    right_hip:     ['right_shoulder','right_hip','right_knee'],
+    left_knee:     ['left_hip','left_knee','left_ankle'],
+    right_knee:    ['right_hip','right_knee','right_ankle']
+};
+
+function isVisible(lm, t = VISIBILITY_MIN) { return lm && lm.visibility != null && lm.visibility >= t; }
+function coreBodyVisible(lms) { return CORE_LANDMARKS.every(i => isVisible(lms[i], CORE_VISIBILITY_MIN)); }
+function bodyLargeEnough(lms) {
+    const nose = lms[LM.nose], la = lms[LM.left_ankle], ra = lms[LM.right_ankle];
+    if (!isVisible(nose, 0.3)) return false;
+    const ankY = (isVisible(la,0.3) && isVisible(ra,0.3)) ? (la.y+ra.y)/2 : isVisible(la,0.3) ? la.y : ra.y;
+    return ankY && Math.abs(ankY - nose.y) >= MIN_BODY_COVERAGE;
+}
+function getAngle(a,b,c) {
+    let d = Math.abs((Math.atan2(c.y-b.y,c.x-b.x) - Math.atan2(a.y-b.y,a.x-b.x)) * 180/Math.PI);
+    return d > 180 ? 360-d : d;
+}
+function jointAngle(lms, name) {
+    const c = CONN[name]; if (!c) return null;
+    const a = lms[LM[c[0]]], b = lms[LM[c[1]]], cc = lms[LM[c[2]]];
+    if (!isVisible(a) || !isVisible(b) || !isVisible(cc)) return null;
+    return getAngle(a, b, cc);
+}
+
+function calcAccuracy(lms) {
+    if (!coreBodyVisible(lms)) return { joints:{}, overall:0, reason:'⚠️ Core body not visible — show shoulders and hips' };
+    if (!bodyLargeEnough(lms))  return { joints:{}, overall:0, reason:'📏 Step closer — full body must be in frame' };
+
+    const targetJoints = Object.entries(POSE_DATA.keyAngles);
+    let scorable=0, zeros=0, total=0;
+    const joints = {};
+
+    for (const [name, target] of targetJoints) {
+        const actual = jointAngle(lms, name);
+        if (actual === null) { joints[name] = {actual:null,target,score:0,missing:true}; zeros++; continue; }
+        scorable++;
+        const diff = Math.abs(actual - target);
+        let score = diff >= MISMATCH_HARD_ZERO ? 0 : Math.max(0, 100 - diff * DEGREES_PER_POINT);
+        if (diff > 30) score = Math.round(score * 0.80);
+        score = Math.round(score);
+        if (score === 0) zeros++;
+        joints[name] = {actual:Math.round(actual), target, score};
+        total += score;
+    }
+
+    const n = targetJoints.length;
+    if (scorable / n < MIN_JOINTS_REQUIRED) return { joints, overall:0, reason:`🕵️ Only ${scorable}/${n} joints visible — move into full frame` };
+    if (zeros / n > POSE_MISMATCH_LIMIT)    return { joints, overall:0, reason:'❌ Pose mismatch — check your position' };
+
+    return { joints, overall: Math.round(total / n), reason: null };
+}
+
+// ── MediaPipe ────────────────────────────────────────────
+function initMediaPipe() {
+    poseDetector = new Pose({ locateFile: f => 'https://cdn.jsdelivr.net/npm/@mediapipe/pose/' + f });
+    poseDetector.setOptions({ modelComplexity:1, smoothLandmarks:true, enableSegmentation:false, minDetectionConfidence:0.5, minTrackingConfidence:0.5 });
+    poseDetector.onResults(onResults);
+    runLoop();
+}
+function runLoop() {
+    requestAnimationFrame(async () => {
+        if (videoEl.readyState >= 2 && poseDetector) try { await poseDetector.send({image:videoEl}); } catch(e){}
+        runLoop();
+    });
+}
+
+// ── Camera ───────────────────────────────────────────────
+async function initCamera() {
+    const msg = document.getElementById('camStatusMsg');
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video:{width:{ideal:1280},height:{ideal:720},facingMode:'user'}, audio:false });
+        videoEl.srcObject = stream;
+        videoEl.onloadedmetadata = () => {
+            videoEl.play(); msg.style.display='none';
+            speak('Pose ' + (POSE_INDEX+1) + ': ' + POSE_DATA.name + '. Click Start Detection when ready.');
+            initMediaPipe();
+        };
+    } catch(err) {
+        msg.innerHTML = '❌ Camera blocked. Allow camera in browser and refresh.';
+        document.getElementById('startBtn').disabled = true;
+    }
+}
+
+// ── Skeleton drawing ─────────────────────────────────────
+function drawSkeleton(lms) {
+    [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],
+     [23,25],[24,26],[25,27],[26,28],[27,29],[28,30],[29,31],[30,32]
+    ].forEach(([a,b]) => {
+        const pa=lms[a], pb=lms[b];
+        if (!pa||!pb||pa.visibility<0.3||pb.visibility<0.3) return;
+        const minV = Math.min(pa.visibility, pb.visibility);
+        ctx.beginPath(); ctx.lineWidth=3;
+        ctx.strokeStyle = minV>=0.7 ? 'rgba(244,114,182,0.9)' : minV>=0.5 ? 'rgba(255,214,0,0.75)' : 'rgba(255,107,138,0.5)';
+        ctx.moveTo(pa.x*canvas.width, pa.y*canvas.height);
+        ctx.lineTo(pb.x*canvas.width, pb.y*canvas.height); ctx.stroke();
+    });
+    lms.forEach(lm => {
+        if (lm.visibility < 0.3) return;
+        ctx.beginPath(); ctx.arc(lm.x*canvas.width, lm.y*canvas.height, 5, 0, 2*Math.PI);
+        ctx.fillStyle = lm.visibility>=0.7 ? '#f472b6' : lm.visibility>=0.5 ? '#FFD600' : '#FF6B8A';
+        ctx.fill(); ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.stroke();
+    });
+}
+
+// ── onResults ────────────────────────────────────────────
+function onResults(results) {
+    canvas.width  = videoEl.videoWidth  || 640;
+    canvas.height = videoEl.videoHeight || 480;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (!results.poseLandmarks || results.poseLandmarks.length === 0) {
+        if (isDetecting) { accuracyScores.push(0); updateAccVal(0,'angle'); resetJointBars(); }
+        updateFeedback('📷 No person detected — step into frame','warn');
+        showNoPoseOverlay(true, 'No person in frame');
+        return;
+    }
+    showNoPoseOverlay(false);
+    drawSkeleton(results.poseLandmarks);
+    if (!isDetecting) return;
+
+    const result = calcAccuracy(results.poseLandmarks);
+    if (result.overall === 0 && result.reason) {
+        accuracyScores.push(0); updateAccVal(0,'angle'); resetJointBars();
+        updateFeedback(result.reason,'warn');
+        document.getElementById('correctionsList').innerHTML =
+            `<div class="correction-item" style="color:#FF6B8A">${result.reason}</div>`;
+        return;
+    }
+    updateJointBars(result);
+
+    if (dlReady) {
+        yogaClassifier.scoreForPose(results.poseLandmarks, POSE_DATA.id).then(dl => {
+            let final = result.overall;
+            if (dl && result.overall > 0) {
+                final = Math.round(dl.dlScore * 0.55 + result.overall * 0.45);
+                document.getElementById('accMethod').textContent = 'AI';
+            }
+            accuracyScores.push(final);
+            updateAccVal(final, dl ? 'AI' : 'angle');
+            updateCorrections(result);
+        });
+    } else {
+        accuracyScores.push(result.overall);
+        updateAccVal(result.overall, 'angle');
+        updateCorrections(result);
+    }
+}
+
+// ── UI helpers ───────────────────────────────────────────
+function updateAccVal(score, method) {
+    const el = document.getElementById('accVal');
+    el.textContent = score + '%';
+    el.style.color = score>=75 ? '#00E676' : score>=50 ? '#FFD600' : score>0 ? '#FF8C00' : '#FF1744';
+    document.getElementById('accMethod').textContent = method;
+}
+function updateJointBars(acc) {
+    for (const [name, data] of Object.entries(acc.joints)) {
+        const bar = document.getElementById('bar-'+name);
+        const sts = document.getElementById('status-'+name);
+        if (!bar) continue;
+        if (data.missing) { bar.style.width='0%'; bar.style.background='#484F58'; sts.textContent='N/A'; sts.style.color='#484F58'; }
+        else { bar.style.width=data.score+'%'; bar.style.background=data.score>=75?'#00E676':data.score>=50?'#FFD600':'#FF1744'; sts.textContent=Math.round(data.score)+'%'; sts.style.color=bar.style.background; }
+    }
+}
+function updateCorrections(acc) {
+    const corr = [];
+    for (const [name, data] of Object.entries(acc.joints))
+        if (data.score < 70 && POSE_DATA.corrections[name]) corr.push(POSE_DATA.corrections[name]);
+    const el = document.getElementById('correctionsList');
+    if (corr.length) { el.innerHTML = corr.map(c=>`<div class="correction-item">⚠️ ${c}</div>`).join(''); updateFeedback('⚠️ '+corr[0],'warn'); }
+    else { el.innerHTML='<p class="no-correction">✅ Great form! Hold steady!</p>'; updateFeedback('✅ Excellent form!','good'); }
+}
+function updateFeedback(msg, type) {
+    const p = document.getElementById('feedbackPill');
+    p.innerHTML = msg; p.className = 'feedback-pill '+(type||'');
+}
+function resetJointBars() {
+    for (const name of Object.keys(POSE_DATA.keyAngles)) {
+        const bar=document.getElementById('bar-'+name), sts=document.getElementById('status-'+name);
+        if (bar) { bar.style.width='0%'; bar.style.background='#FF1744'; }
+        if (sts) { sts.textContent='0%'; sts.style.color='#FF1744'; }
+    }
+    document.getElementById('correctionsList').innerHTML='<p class="no-correction" style="color:#FF6B8A">⚠️ No valid pose detected</p>';
+}
+function showNoPoseOverlay(show, msg) {
+    let el = document.getElementById('noPoseOverlay');
+    if (!el) {
+        el = document.createElement('div'); el.id='noPoseOverlay';
+        el.style.cssText='position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.75);backdrop-filter:blur(6px);border:1px solid rgba(255,107,138,.4);border-radius:12px;padding:16px 28px;text-align:center;z-index:15;color:#FF6B8A;font-size:.95rem;font-weight:600;pointer-events:none;';
+        canvas.parentElement.appendChild(el);
+    }
+    el.style.display = show ? 'block' : 'none';
+    if (show) el.textContent = '⚠️ ' + (msg || 'No Pose Detected');
+}
+
+// ── Breathing ────────────────────────────────────────────
+function startBreathing() {
+    const pats=POSE_DATA.breathing, circle=document.getElementById('breathCircle'), txt=document.getElementById('breathText');
+    let idx=0;
+    const c=()=>{ const p=pats[idx%pats.length]; txt.textContent=p; circle.className='breath-circle '+(p.toLowerCase().includes('inhale')?'inhale':'exhale'); idx++; };
+    c(); breathInterval=setInterval(c,4000);
+}
+
+// ── Timer ────────────────────────────────────────────────
+function startTimer() {
+    const ring=document.getElementById('timerRing'), numEl=document.getElementById('timerNum'), C=2*Math.PI*35;
+    timeLeft=POSE_DATA.duration;
+    timerInterval=setInterval(()=>{
+        timeLeft--; numEl.textContent=timeLeft;
+        ring.style.strokeDashoffset=C*(1-(POSE_DATA.duration-timeLeft)/POSE_DATA.duration);
+        if (timeLeft<=0) { clearInterval(timerInterval); clearInterval(breathInterval); finishPose(); }
+    },1000);
+}
+
+// ── Finish ───────────────────────────────────────────────
+function finishPose() {
+    isDetecting=false;
+    const avg=accuracyScores.length ? Math.round(accuracyScores.reduce((a,b)=>a+b,0)/accuracyScores.length) : 0;
+    const saved=JSON.parse(sessionStorage.getItem(SESSION_KEY)||'[]');
+    saved.push({pose:POSE_DATA.name, accuracy:avg, index:POSE_INDEX});
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify(saved));
+    document.getElementById('nextScore').textContent=avg+'% Accuracy';
+    document.getElementById('nextOverlay').style.display='flex';
+    speak('Great job! '+POSE_DATA.name+' complete with '+avg+' percent accuracy!');
+    if (HAS_NEXT) {
+        let cd=5; const cdEl=document.getElementById('nextCountdown');
+        const iv=setInterval(()=>{ cd--; cdEl.textContent='Moving in '+cd+'...'; if(cd<=0){clearInterval(iv);document.getElementById('nextBtn').click();} },1000);
+    }
+}
+
+// ── Start Detection ──────────────────────────────────────
+async function startDetection() {
+    document.getElementById('startOverlay').style.display='none';
+    document.getElementById('breathingOverlay').style.display='flex';
+    speak('Starting '+POSE_DATA.name+'. Get into position!');
+    updateFeedback('Get into position!','');
+    await new Promise(r=>setTimeout(r,2000));
+    isDetecting=true; startTimer(); startBreathing();
+}
+
+// ── TTS ──────────────────────────────────────────────────
+function speak(t) {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(t); u.rate=0.92;
+    window.speechSynthesis.speak(u);
+}
+
+window.addEventListener('load', initCamera);
+</script>
+{% endblock %}

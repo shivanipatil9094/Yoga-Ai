@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{{ issue.title }} – Yoga AI Trainer{% endblock %}
+
+{% block content %}
+<div class="poses-page">
+    <div class="poses-header" style="--issue-color: {{ issue.color }}">
+        <a href="/" class="back-btn">← Back</a>
+        <div class="poses-hero">
+            <span class="issue-icon-lg">{{ issue.icon }}</span>
+            <h1 class="poses-title">{{ issue.title }}</h1>
+            <p class="poses-subtitle">{{ issue.description }}</p>
+            <div class="session-info">
+                <span>🕐 ~{{ (issue.poses | length) * 13 }} minutes</span>
+                <span>🧘 {{ issue.poses | length }} poses</span>
+                <span>📷 Real-time detection</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="poses-container">
+        <div class="poses-intro">
+            <h2>Your Personalized Session</h2>
+            <p>Complete all 7 poses in sequence. Each pose runs for 10–15 seconds with real-time feedback.</p>
+            <a href="/instruction/{{ issue_id }}/{{ issue.poses[0].id }}" class="start-session-btn">
+                <span>▶ Start Full Session</span>
+            </a>
+        </div>
+
+        <div class="pose-cards-grid">
+            {% for pose in issue.poses %}
+            <div class="pose-card" style="--card-num: {{ loop.index }}">
+                <div class="pose-num">{{ loop.index }}</div>
+                <div class="pose-card-body">
+                    <h3 class="pose-name">{{ pose.name }}</h3>
+                    <p class="pose-sanskrit">{{ pose.sanskrit }}</p>
+                    <div class="pose-meta">
+                        <span class="pose-tag">⏱ {{ pose.duration }}s</span>
+                        <span class="pose-tag">{{ pose.difficulty }}</span>
+                    </div>
+                    <ul class="pose-benefits-mini">
+                        {% for benefit in pose.benefits[:2] %}
+                        <li>✓ {{ benefit }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                <a href="/instruction/{{ issue_id }}/{{ pose.id }}" class="pose-start-link">
+                    Practice →
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

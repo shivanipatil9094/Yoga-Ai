@@ -1,0 +1,12 @@
+# Only install these if you want to TRAIN the deep learning model
+# The web app (app.py) only needs flask
+
+mediapipe==0.10.14
+opencv-python==4.10.0.84
+tensorflow==2.15.0
+tensorflowjs==4.17.0
+scikit-learn==1.4.0
+numpy==1.26.4
+pandas==2.2.0
+matplotlib==3.8.0
+seaborn==0.13.2

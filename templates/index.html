@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Yoga AI Trainer – Home{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div class="hero-bg-shapes">
+        <div class="shape shape-1"></div>
+        <div class="shape shape-2"></div>
+        <div class="shape shape-3"></div>
+    </div>
+    <div class="hero-content">
+        <p class="hero-eyebrow">AI-Powered Wellness</p>
+        <h1 class="hero-title">Your Personal<br><em>Yoga</em> Trainer</h1>
+        <p class="hero-subtitle">Real-time pose detection · Personalized sessions · Guided breathing</p>
+        <div class="hero-stats">
+            <div class="stat"><span class="stat-num">28</span><span class="stat-label">Poses</span></div>
+            <div class="stat-divider"></div>
+            <div class="stat"><span class="stat-num">4</span><span class="stat-label">Health Goals</span></div>
+            <div class="stat-divider"></div>
+            <div class="stat"><span class="stat-num">AI</span><span class="stat-label">Powered</span></div>
+        </div>
+    </div>
+</section>
+
+<div class="daily-section-label">&#127775; Today's Recommendation</div>
+<div class="daily-plan-banner" id="dailyBanner">
+    <div class="daily-badge">{{ daily.emoji }}</div>
+    <div class="daily-text">
+        <div class="daily-eyebrow">Today's Yoga Plan</div>
+        <div class="daily-title">{{ daily.title }}</div>
+        <div class="daily-reason">{{ daily.reason }}</div>
+        <div class="daily-preview">
+            {% for p in daily.preview_poses %}
+            <span class="daily-preview-pose">{{ p.name }}</span>
+            {% endfor %}
+            <span class="daily-preview-pose">+{{ daily.pose_count - 3 }} more</span>
+        </div>
+        <div class="daily-meta" style="margin-top:6px">
+            <span class="daily-tag">&#128336; ~{{ daily.pose_count * 13 }} min</span>
+            <span class="daily-tag">&#129496; {{ daily.pose_count }} poses</span>
+            <span class="daily-tag">{{ daily.issue_title }}</span>
+        </div>
+    </div>
+    <a href="/poses/{{ daily.issue }}" class="daily-action">Start Today &#8594;</a>
+</div>
+
+<section class="issues-section">
+    <div class="section-header">
+        <h2 class="section-title">Select Your Health Goal</h2>
+        <p class="section-sub">Choose a concern and we'll build a personalized yoga session for you</p>
+    </div>
+    <div class="issues-grid">
+        {% for key, issue in issues.items() %}
+        <a href="/poses/{{ key }}" class="issue-card" style="--card-color: {{ issue.color }}">
+            <div class="card-glow"></div>
+            <div class="card-icon">{{ issue.icon }}</div>
+            <h3 class="card-title">{{ issue.title }}</h3>
+            <p class="card-desc">{{ issue.description }}</p>
+            <div class="card-footer">
+                <span class="card-tag">7 Poses</span>
+                <span class="card-arrow">→</span>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="how-section">
+    <h2 class="section-title">How It Works</h2>
+    <div class="steps-row">
+        <div class="step-item">
+            <div class="step-num">01</div>
+            <div class="step-icon">🎯</div>
+            <h4>Select Goal</h4>
+            <p>Choose your health concern</p>
+        </div>
+        <div class="step-line"></div>
+        <div class="step-item">
+            <div class="step-num">02</div>
+            <div class="step-icon">📋</div>
+            <h4>Get Poses</h4>
+            <p>AI recommends 7 yoga poses</p>
+        </div>
+        <div class="step-line"></div>
+        <div class="step-item">
+            <div class="step-num">03</div>
+            <div class="step-icon">📷</div>
+            <h4>Start Session</h4>
+            <p>Webcam detects your pose</p>
+        </div>
+        <div class="step-line"></div>
+        <div class="step-item">
+            <div class="step-num">04</div>
+            <div class="step-icon">⭐</div>
+            <h4>Get Score</h4>
+            <p>See accuracy & feedback</p>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}AI Diet Plans – Yoga AI Trainer{% endblock %}
+
+{% block extra_css %}
+<style>
+.diet-home-page { padding: 0; }
+.diet-home-hero {
+    background: linear-gradient(135deg, var(--bg2), var(--bg3));
+    border-bottom: 1px solid var(--border);
+    padding: 60px 40px 50px; text-align: center;
+    position: relative; overflow: hidden;
+}
+.diet-home-hero::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse 70% 60% at 50% 0%, rgba(0,200,150,.06), transparent);
+    pointer-events: none;
+}
+.diet-eyebrow {
+    font-size: .7rem; font-weight: 700; letter-spacing: .18em;
+    text-transform: uppercase; color: var(--jade); margin-bottom: 14px;
+}
+.diet-home-title {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 4vw, 3rem); font-weight: 400; margin-bottom: 12px;
+}
+.diet-home-title em { font-style: italic; color: var(--jade); }
+.diet-home-sub { color: var(--text-dim); font-size: .95rem; max-width: 520px; margin: 0 auto 32px; }
+.diet-stats {
+    display: inline-flex; align-items: center; gap: 24px;
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 50px; padding: 14px 28px;
+}
+.dstat { text-align: center; }
+.dstat-num { display: block; font-family: var(--font-display); font-size: 1.6rem; font-weight: 600; color: var(--jade); }
+.dstat-label { font-size: .7rem; color: var(--text-dim); }
+.dstat-div { width: 1px; height: 36px; background: var(--border); }
+
+.diet-section { padding: 48px 40px; max-width: 1100px; margin: 0 auto; }
+.diet-section-hd { font-family: var(--font-display); font-size: 1.5rem; font-weight: 400; margin-bottom: 8px; }
+.diet-section-sub { font-size: .85rem; color: var(--text-dim); margin-bottom: 28px; }
+
+.diet-cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px,1fr)); gap: 16px; }
+
+.diet-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 24px; display: block;
+    transition: all .25s; position: relative; overflow: hidden;
+    text-decoration: none;
+}
+.diet-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: var(--card-color, var(--jade));
+}
+.diet-card:hover {
+    transform: translateY(-5px);
+    border-color: var(--card-color, var(--jade));
+    box-shadow: 0 16px 40px rgba(0,0,0,.4);
+}
+.dc-icon { font-size: 2rem; margin-bottom: 12px; display: block; }
+.dc-title { font-family: var(--font-display); font-size: 1.15rem; font-weight: 500; margin-bottom: 6px; }
+.dc-goal { font-size: .75rem; color: var(--text-dim); line-height: 1.5; margin-bottom: 14px; }
+.dc-footer { display: flex; align-items: center; justify-content: space-between; }
+.dc-tag {
+    font-size: .65rem; font-weight: 700; letter-spacing: .05em;
+    color: var(--card-color); background: rgba(255,255,255,.05);
+    border: 1px solid var(--card-color); border-radius: 50px; padding: 3px 10px;
+}
+.dc-arrow { color: var(--card-color); font-size: 1.1rem; transition: transform .2s; }
+.diet-card:hover .dc-arrow { transform: translateX(4px); }
+
+.section-divider {
+    height: 1px; background: var(--border); margin: 0 40px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="diet-home-page">
+
+    <div class="diet-home-hero">
+        <div class="diet-eyebrow">AI-Powered Nutrition</div>
+        <h1 class="diet-home-title">Personalized <em>Diet Plans</em></h1>
+        <p class="diet-home-sub">
+            Rule-based AI generates a complete diet plan matched to your health goal —
+            meals, foods, water intake, and lifestyle tips.
+        </p>
+        <div class="diet-stats">
+            <div class="dstat"><span class="dstat-num">{{ issues | length }}</span><span class="dstat-label">Plans</span></div>
+            <div class="dstat-div"></div>
+            <div class="dstat"><span class="dstat-num">5</span><span class="dstat-label">Meals/Day</span></div>
+            <div class="dstat-div"></div>
+            <div class="dstat"><span class="dstat-num">100%</span><span class="dstat-label">Free</span></div>
+        </div>
+    </div>
+
+    <!-- Yoga Issues -->
+    <div class="diet-section">
+        <h2 class="diet-section-hd">By Health Issue</h2>
+        <p class="diet-section-sub">Diet plans matched to your yoga session goal</p>
+        <div class="diet-cards-grid">
+            {% for issue_id, issue in issues.items() %}
+            <a href="/diet/{{ issue_id }}" class="diet-card" style="--card-color: {{ issue.color }}">
+                <span class="dc-icon">{{ issue.icon }}</span>
+                <div class="dc-title">{{ issue.title }}</div>
+                <div class="dc-goal">
+                    {% if issue_id == 'back_pain' %}Reduce inflammation, strengthen spine{% endif %}
+                    {% if issue_id == 'hair_problems' %}Nourish hair follicles from within{% endif %}
+                    {% if issue_id == 'skin_issues' %}Detox, glow and clear skin naturally{% endif %}
+                    {% if issue_id == 'stress_anxiety' %}Calm nervous system through nutrition{% endif %}
+                    {% if issue_id == 'pcos' %}Balance hormones, regulate insulin{% endif %}
+                    {% if issue_id == 'period_pain' %}Reduce cramps, boost iron levels{% endif %}
+                    {% if issue_id == 'hormonal_balance' %}Nourish endocrine system{% endif %}
+                    {% if issue_id == 'thyroid' %}Support thyroid function naturally{% endif %}
+                    {% if issue_id == 'menopause' %}Ease symptoms, strengthen bones{% endif %}
+                    {% if issue_id == 'weight_loss' %}Boost metabolism, burn fat{% endif %}
+                </div>
+                <div class="dc-footer">
+                    <span class="dc-tag">Full Plan</span>
+                    <span class="dc-arrow">→</span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+
+</div>
+{% endblock %}

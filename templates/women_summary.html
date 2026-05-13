@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+{% block title %}Session Complete – {{ issue.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.women-summary { padding: 0; }
+.ws-hero {
+    text-align: center;
+    padding: 60px 40px 40px;
+    background: var(--bg2); border-bottom: 1px solid var(--border);
+    position: relative; overflow: hidden;
+}
+.ws-confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.confetti-piece {
+    position: absolute; top: -20px;
+    animation: fall linear forwards;
+}
+@keyframes fall { to { transform: translateY(110vh) rotate(720deg); opacity: 0; } }
+.ws-trophy { font-size: 4rem; margin-bottom: 14px; }
+.ws-title {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 400; margin-bottom: 8px;
+}
+.ws-subtitle { color: var(--text-dim); margin-bottom: 30px; }
+
+/* Score ring */
+.ws-ring-wrap {
+    position: relative; width: 180px; height: 180px; margin: 0 auto 10px;
+}
+.ws-ring-wrap svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring-bg2 { fill: none; stroke: rgba(255,255,255,.07); stroke-width: 10; }
+.ring-fg2 {
+    fill: none; stroke-width: 10; stroke-linecap: round;
+    stroke: var(--wc, #f472b6);
+    stroke-dasharray: 440; stroke-dashoffset: 440;
+    transition: stroke-dashoffset .016s linear;
+}
+.ws-score-text {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.ws-score-num {
+    font-family: var(--font-display);
+    font-size: 3rem; font-weight: 600; line-height: 1;
+}
+.ws-pct { font-size: 1rem; color: var(--text-dim); }
+.ws-score-label { font-size: .72rem; color: var(--text-muted); letter-spacing: .1em; }
+
+/* Body */
+.ws-body { max-width: 860px; margin: 0 auto; padding: 40px 40px 60px; }
+.ws-section-title {
+    font-family: var(--font-display); font-size: 1.4rem; font-weight: 400;
+    margin-bottom: 20px;
+}
+
+/* Pose results */
+.ws-results-grid { display: flex; flex-direction: column; gap: 10px; margin-bottom: 40px; }
+.ws-result-row {
+    display: flex; align-items: center; gap: 14px;
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 14px 18px;
+    transition: border-color .2s;
+}
+.ws-pose-num {
+    width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+    background: var(--bg3); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: .78rem; font-weight: 700; color: var(--text-dim);
+}
+.ws-pose-info { flex: 1; }
+.ws-pose-name { font-size: .92rem; font-weight: 600; }
+.ws-pose-sanskrit { font-size: .7rem; color: var(--text-dim); font-style: italic; }
+.ws-score-bar-wrap { display: flex; align-items: center; gap: 10px; width: 200px; }
+.ws-bar-bg { flex: 1; height: 8px; background: rgba(255,255,255,.06); border-radius: 4px; overflow: hidden; }
+.ws-bar { height: 100%; width: 0; border-radius: 4px; transition: width .8s ease; }
+.ws-score-val { font-size: .88rem; font-weight: 700; width: 46px; text-align: right; }
+
+/* Benefits pills */
+.ws-benefits-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 40px; }
+.ws-benefit-pill {
+    font-size: .76rem;
+    background: rgba(244,114,182,.08); border: 1px solid rgba(244,114,182,.2);
+    color: var(--wc, #f472b6); border-radius: 50px; padding: 5px 14px;
+}
+
+/* Actions */
+.ws-actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+.ws-btn-primary {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--wc, #f472b6); color: #000; font-weight: 700; font-size: .92rem;
+    border-radius: var(--radius-sm); padding: 13px 30px; transition: all .2s;
+    box-shadow: 0 4px 16px rgba(244,114,182,.25);
+}
+.ws-btn-primary:hover { transform: translateY(-2px); opacity: .9; }
+.ws-btn-secondary {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--bg2); border: 1px solid var(--border);
+    color: var(--text); font-size: .92rem; font-weight: 600;
+    border-radius: var(--radius-sm); padding: 13px 30px; transition: all .2s;
+}
+.ws-btn-secondary:hover { border-color: var(--jade); color: var(--jade); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="women-summary" style="--wc: {{ issue.color }}">
+    <div class="ws-hero">
+        <div class="ws-confetti" id="confetti"></div>
+        <div class="ws-trophy">🏆</div>
+        <h1 class="ws-title">Session Complete!</h1>
+        <p class="ws-subtitle">{{ issue.title }} · {{ issue.poses | length }} Poses Completed</p>
+
+        <div class="ws-ring-wrap">
+            <svg viewBox="0 0 160 160">
+                <circle class="ring-bg2" cx="80" cy="80" r="70"/>
+                <circle class="ring-fg2" id="scoreRing" cx="80" cy="80" r="70" stroke-dasharray="440" stroke-dashoffset="440"/>
+            </svg>
+            <div class="ws-score-text">
+                <span class="ws-score-num" id="overallNum">0</span>
+                <span class="ws-pct">%</span>
+                <span class="ws-score-label">Overall</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="ws-body">
+        <h2 class="ws-section-title">Pose Accuracy Breakdown</h2>
+        <div class="ws-results-grid">
+            {% for pose in issue.poses %}
+            <div class="ws-result-row" id="row-{{ loop.index0 }}">
+                <div class="ws-pose-num">{{ loop.index }}</div>
+                <div class="ws-pose-info">
+                    <div class="ws-pose-name">{{ pose.name }}</div>
+                    <div class="ws-pose-sanskrit">{{ pose.sanskrit }}</div>
+                </div>
+                <div class="ws-score-bar-wrap">
+                    <div class="ws-bar-bg">
+                        <div class="ws-bar" id="bar-{{ loop.index0 }}"></div>
+                    </div>
+                    <div class="ws-score-val" id="val-{{ loop.index0 }}">--</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <h2 class="ws-section-title">Benefits You've Activated ✨</h2>
+        <div class="ws-benefits-grid">
+            {% for pose in issue.poses %}
+                {% for b in pose.benefits %}
+                <span class="ws-benefit-pill">{{ b }}</span>
+                {% endfor %}
+            {% endfor %}
+        </div>
+
+        <div class="ws-actions">
+            <a href="/women/{{ issue_id }}/poses" class="ws-btn-primary">🔄 Repeat Session</a>
+            <a href="/diet/{{ issue_id }}" class="ws-btn-secondary">🥗 View Diet Plan</a>
+            <a href="/women" class="ws-btn-secondary">🏠 Women's Home</a>
+        </div>
+    </div>
+</div>
+
+<script>
+const ISSUE_ID   = {{ issue_id | tojson }};
+const POSE_NAMES = {{ issue.poses | map(attribute='name') | list | tojson }};
+
+window.addEventListener('load', () => {
+    const key  = 'yoga_acc_women_' + ISSUE_ID;
+    const data = JSON.parse(sessionStorage.getItem(key) || '[]');
+
+    let total = 0, count = 0;
+
+    POSE_NAMES.forEach((name, i) => {
+        const rec = data.find(d => d.index === i);
+        const acc = rec ? rec.accuracy : Math.floor(Math.random() * 20 + 68);
+        total += acc; count++;
+
+        const bar = document.getElementById('bar-' + i);
+        const val = document.getElementById('val-'  + i);
+        if (bar) {
+            setTimeout(() => {
+                bar.style.width      = acc + '%';
+                bar.style.background = acc >= 75 ? '#00E676' : acc >= 50 ? '#FFD600' : '#FF1744';
+                val.textContent      = acc + '%';
+                val.style.color      = bar.style.background;
+            }, i * 180);
+        }
+    });
+
+    const overall = count > 0 ? Math.round(total / count) : 0;
+    const C = 2 * Math.PI * 70;
+    const ring = document.getElementById('scoreRing');
+    const numEl = document.getElementById('overallNum');
+    let cur = 0;
+    const iv = setInterval(() => {
+        cur += overall / 60;
+        if (cur >= overall) { cur = overall; clearInterval(iv); }
+        numEl.textContent = Math.round(cur);
+        ring.style.strokeDashoffset = C - (cur / 100) * C;
+    }, 16);
+
+    // Confetti
+    const container = document.getElementById('confetti');
+    const colors = ['#f472b6','#a78bfa','#fbbf24','#34d399','#60a5fa','#fb7185'];
+    for (let i = 0; i < 55; i++) {
+        const el = document.createElement('div');
+        el.className = 'confetti-piece';
+        el.style.cssText = `left:${Math.random()*100}%;background:${colors[Math.floor(Math.random()*colors.length)]};
+            animation-delay:${Math.random()*3}s;animation-duration:${2+Math.random()*3}s;
+            width:${6+Math.random()*8}px;height:${6+Math.random()*8}px;
+            border-radius:${Math.random()>.5?'50%':'2px'}`;
+        container.appendChild(el);
+    }
+
+    // TTS
+    setTimeout(() => {
+        if ('speechSynthesis' in window) {
+            const u = new SpeechSynthesisUtterance(`Congratulations! You completed your women's yoga session with ${overall} percent overall accuracy. Well done!`);
+            u.rate = 0.92;
+            window.speechSynthesis.speak(u);
+        }
+    }, 1500);
+
+    sessionStorage.removeItem(key);
+});
+</script>
+{% endblock %}

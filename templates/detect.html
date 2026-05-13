@@ -1,0 +1,698 @@
+{% extends "base.html" %}
+{% block title %}{{ pose.name }} – Live Detection{% endblock %}
+
+{% block extra_css %}
+<style>
+.detect-page{display:flex;flex-direction:column;height:calc(100vh - 65px);overflow:hidden}
+.detect-header{display:flex;align-items:center;justify-content:space-between;padding:12px 24px;border-bottom:1px solid var(--border);background:var(--bg2);flex-shrink:0}
+.detect-pose-info{display:flex;flex-direction:column;align-items:flex-end}
+.d-pose-name{font-weight:600;font-size:.95rem}
+.d-pose-num{font-size:.75rem;color:var(--text-dim)}
+.detect-layout{display:grid;grid-template-columns:1fr 340px;flex:1;overflow:hidden;min-height:0}
+.webcam-section{position:relative;background:#000;overflow:hidden}
+.cam-wrapper{position:relative;width:100%;height:100%}
+#videoFeed{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block}
+#poseCanvas{position:absolute;top:0;left:0;width:100%;height:100%;transform:scaleX(-1);pointer-events:none}
+.cam-overlay-top{position:absolute;top:14px;left:14px;display:flex;align-items:center;gap:8px;z-index:10}
+.pose-timer-display{position:relative;width:76px;height:76px}
+.timer-ring{width:100%;height:100%;transform:rotate(-90deg)}
+.ring-bg{fill:none;stroke:rgba(255,255,255,.12);stroke-width:6}
+.ring-fg{fill:none;stroke:#00C896;stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+.timer-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:700;color:#fff}
+.hud-badge{background:rgba(0,0,0,.72);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:7px 12px;display:flex;flex-direction:column;align-items:center;min-width:72px}
+.hud-label{font-size:.6rem;color:#666;text-transform:uppercase;letter-spacing:.1em}
+.hud-val{font-size:1.3rem;font-weight:700;color:#00C896;line-height:1.1}
+.hud-sub{font-size:.62rem;color:#666;margin-top:1px}
+.dl-badge-wrap{display:none}
+.dl-pose-name{font-size:.7rem;color:#F5C842;font-weight:600;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.breathing-overlay{position:absolute;bottom:76px;left:50%;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:8px;z-index:10}
+.breath-circle{width:56px;height:56px;border-radius:50%;border:2px solid #F5C842;background:rgba(245,200,66,.08);transition:transform 4s ease-in-out}
+.breath-circle.inhale{transform:scale(1.5);background:rgba(245,200,66,.2)}
+.breath-circle.exhale{transform:scale(1)}
+.breath-text{font-size:.82rem;font-weight:600;color:#F5C842;background:rgba(0,0,0,.65);padding:3px 12px;border-radius:50px}
+.feedback-overlay{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);z-index:10;white-space:nowrap}
+.feedback-pill{background:rgba(0,0,0,.75);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.1);border-radius:50px;padding:7px 20px;font-size:.88rem;color:#fff;font-weight:500;transition:all .3s}
+.feedback-pill.good{border-color:#00C896;color:#00C896}
+.feedback-pill.warn{border-color:#F5C842;color:#F5C842}
+.start-overlay,.next-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.82);backdrop-filter:blur(6px);z-index:20}
+.start-card,.next-card{background:#161B22;border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:38px;text-align:center;max-width:340px}
+.start-pose-name{font-family:'Cormorant Garamond',serif;font-size:1.9rem;font-weight:400;margin-bottom:10px}
+.start-card p{color:#8B949E;margin-bottom:22px;line-height:1.6;font-size:.9rem}
+.start-detect-btn{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#00C896,#00875A);color:#000;font-weight:700;font-size:1rem;border:none;border-radius:10px;padding:13px 30px;cursor:pointer;transition:all .2s;font-family:'DM Sans',sans-serif}
+.start-detect-btn:hover{transform:scale(1.04)}
+.start-detect-btn:disabled{opacity:.5;cursor:not-allowed}
+.next-check{font-size:3rem;margin-bottom:10px}
+.next-card h3{font-size:1.4rem;margin-bottom:8px}
+.next-score{font-size:1.9rem;font-weight:700;color:#00C896;margin-bottom:10px}
+.next-card p{color:#8B949E;margin-bottom:6px;font-size:.88rem}
+.next-countdown{font-size:.82rem;color:#484F58;margin-bottom:14px}
+.next-btn,.finish-btn{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#00C896,#00875A);color:#000;font-weight:700;font-size:.92rem;border-radius:10px;padding:11px 26px;transition:all .2s}
+.next-btn:hover,.finish-btn:hover{transform:scale(1.03)}
+.detect-side{background:#161B22;border-left:1px solid rgba(255,255,255,.08);overflow-y:auto;display:flex;flex-direction:column}
+.side-card{padding:18px 18px 14px;border-bottom:1px solid rgba(255,255,255,.06)}
+.side-card h4{font-size:.68rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#484F58;margin-bottom:10px}
+.side-steps{padding-left:16px;display:flex;flex-direction:column;gap:5px}
+.side-steps li{font-size:.78rem;color:#8B949E;line-height:1.4}
+.joint-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.joint-name{font-size:.7rem;color:#8B949E;width:88px;flex-shrink:0}
+.joint-bar-wrap{flex:1;height:6px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden}
+.joint-bar{height:100%;width:0%;border-radius:3px;background:#00C896;transition:width .5s,background .5s}
+.joint-status{font-size:.7rem;font-weight:700;width:34px;text-align:right}
+.correction-item{font-size:.8rem;color:#F5C842;background:rgba(245,200,66,.07);border:1px solid rgba(245,200,66,.2);border-radius:8px;padding:7px 11px;margin-bottom:5px}
+.no-correction{font-size:.8rem;color:#00C896}
+.dl-status-bar{font-size:.7rem;padding:6px 12px;background:rgba(0,200,150,.06);border-bottom:1px solid rgba(255,255,255,.06);color:#00C896;display:none}
+#camStatusMsg{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#fff;font-size:.95rem;text-align:center;z-index:5;background:rgba(0,0,0,.6);padding:12px 20px;border-radius:10px}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="detect-page">
+  <div class="detect-header">
+    <a href="/instruction/{{ issue_id }}/{{ pose.id }}" class="back-btn">&#8592; Instructions</a>
+    <div class="detect-pose-info">
+      <span class="d-pose-name">{{ pose.name }}</span>
+      <span class="d-pose-num">Pose {{ pose_index + 1 }} / {{ total_poses }}</span>
+    </div>
+  </div>
+
+  <div class="dl-status-bar" id="dlStatusBar">&#129504; Deep Learning model loaded — AI-powered scoring active</div>
+
+  <div class="detect-layout">
+    <!-- WEBCAM -->
+    <div class="webcam-section">
+      <div class="cam-wrapper">
+        <video id="videoFeed" autoplay playsinline muted></video>
+        <canvas id="poseCanvas"></canvas>
+        <div id="camStatusMsg">&#128247; Requesting camera&#8230;</div>
+
+        <!-- HUD -->
+        <div class="cam-overlay-top">
+          <div class="pose-timer-display">
+            <svg class="timer-ring" viewBox="0 0 80 80">
+              <circle class="ring-bg" cx="40" cy="40" r="35"/>
+              <circle class="ring-fg" id="timerRing" cx="40" cy="40" r="35" stroke-dasharray="220" stroke-dashoffset="0"/>
+            </svg>
+            <span class="timer-num" id="timerNum">{{ pose.duration }}</span>
+          </div>
+          <div class="hud-badge">
+            <span class="hud-label">Accuracy</span>
+            <span class="hud-val" id="accVal">--</span>
+            <span class="hud-sub" id="accMethod">angle</span>
+          </div>
+          <div class="hud-badge dl-badge-wrap" id="dlBadge">
+            <span class="hud-label">AI Detects</span>
+            <span class="dl-pose-name" id="dlPoseName">--</span>
+            <span class="hud-sub" id="dlConf">--%</span>
+          </div>
+        </div>
+
+        <!-- Breathing -->
+        <div class="breathing-overlay" id="breathingOverlay">
+          <div class="breath-circle" id="breathCircle"></div>
+          <div class="breath-text" id="breathText">Get Ready</div>
+        </div>
+
+        <!-- Feedback -->
+        <div class="feedback-overlay">
+          <div class="feedback-pill" id="feedbackPill">&#128247; Allow camera then click Start Detection</div>
+        </div>
+
+        <!-- Start overlay -->
+        <div class="start-overlay" id="startOverlay">
+          <div class="start-card">
+            <div class="start-pose-name">{{ pose.name }}</div>
+            <p id="startMsg">Stand 2&#8211;3 m from camera so your full body is visible.</p>
+            <button class="start-detect-btn" id="startBtn" onclick="startDetection()">&#9654; Start Detection</button>
+          </div>
+        </div>
+
+        <!-- Next / Done overlay -->
+        <div class="next-overlay" id="nextOverlay" style="display:none;">
+          <div class="next-card">
+            <div class="next-check">&#10003;</div>
+            <h3>Pose Complete!</h3>
+            <div class="next-score" id="nextScore">-- %</div>
+            {% if next_pose %}
+            <p>Next: <strong>{{ next_pose.name }}</strong></p>
+            <div class="next-countdown" id="nextCountdown">Moving in 5&#8230;</div>
+            <a href="/instruction/{{ issue_id }}/{{ next_pose.id }}" class="next-btn" id="nextBtn">Next Pose &#8594;</a>
+            {% else %}
+            <p>&#127881; All poses complete!</p>
+            <a href="/summary/{{ issue_id }}" class="finish-btn">View Summary &#8594;</a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SIDE PANEL -->
+    <div class="detect-side">
+      <div class="side-card">
+        <h4>Steps</h4>
+        <ol class="side-steps">{% for s in pose.steps %}<li>{{ s }}</li>{% endfor %}</ol>
+      </div>
+      <div class="side-card">
+        <h4>Joint Analysis</h4>
+        {% for joint in pose.keyAngles %}
+        <div class="joint-row">
+          <div class="joint-name">{{ joint.replace('_',' ').title() }}</div>
+          <div class="joint-bar-wrap"><div class="joint-bar" id="bar-{{ joint }}"></div></div>
+          <div class="joint-status" id="status-{{ joint }}">--</div>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="side-card">
+        <h4>&#128161; Corrections</h4>
+        <div id="correctionsList"><p class="no-correction">Waiting for pose&#8230;</p></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TensorFlow.js (for DL model) -->
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.10.0/dist/tf.min.js"></script>
+<script src="{{ url_for('static', filename='js/pose_classifier.js') }}"></script>
+<!-- MediaPipe -->
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
+
+<script>
+// ── Data from Flask ──────────────────────────────────────
+const POSE_DATA = {
+    name:        "{{ pose.name }}",
+    id:          "{{ pose.id }}",
+    duration:    {{ pose.duration }},
+    keyAngles:   {{ pose.keyAngles   | tojson }},
+    corrections: {{ pose.corrections | tojson }},
+    breathing:   {{ pose.breathing   | tojson }}
+};
+const ISSUE_ID   = "{{ issue_id }}";
+const POSE_INDEX = {{ pose_index }};
+{% if next_pose %}const HAS_NEXT = true;{% else %}const HAS_NEXT = false;{% endif %}
+
+// ── State ────────────────────────────────────────────────
+let isDetecting    = false;
+let timerInterval  = null;
+let breathInterval = null;
+let timeLeft       = POSE_DATA.duration;
+let accuracyScores = [];
+let poseDetector   = null;
+let dlReady        = false;
+
+const videoEl = document.getElementById('videoFeed');
+const canvas  = document.getElementById('poseCanvas');
+const ctx     = canvas.getContext('2d');
+
+// ── Watch for DL model to load ───────────────────────────
+const dlCheckInterval = setInterval(() => {
+    if (yogaClassifier && yogaClassifier.isLoaded) {
+        clearInterval(dlCheckInterval);
+        dlReady = true;
+        document.getElementById('dlBadge').style.display    = 'flex';
+        document.getElementById('dlStatusBar').style.display= 'block';
+        document.getElementById('accMethod').textContent    = 'AI blend';
+        console.log('[YogaAI] DL model ready on detect page');
+    }
+}, 500);
+
+// ── MediaPipe ────────────────────────────────────────────
+function initMediaPipe() {
+    poseDetector = new Pose({
+        locateFile: f => 'https://cdn.jsdelivr.net/npm/@mediapipe/pose/' + f
+    });
+    poseDetector.setOptions({
+        modelComplexity:1, smoothLandmarks:true,
+        enableSegmentation:false,
+        minDetectionConfidence:0.5, minTrackingConfidence:0.5
+    });
+    poseDetector.onResults(onResults);
+    runLoop();
+}
+
+function runLoop() {
+    requestAnimationFrame(async () => {
+        if (videoEl.readyState >= 2 && poseDetector) {
+            try { await poseDetector.send({ image: videoEl }); } catch(e){}
+        }
+        runLoop();
+    });
+}
+
+// ── Camera ───────────────────────────────────────────────
+async function initCamera() {
+    const msg = document.getElementById('camStatusMsg');
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+            video:{ width:{ideal:1280}, height:{ideal:720}, facingMode:'user' }, audio:false
+        });
+        videoEl.srcObject = stream;
+        videoEl.onloadedmetadata = () => {
+            videoEl.play();
+            msg.style.display = 'none';
+            speak('Pose ' + (POSE_INDEX+1) + ': ' + POSE_DATA.name + '. Click Start Detection when ready.');
+            initMediaPipe();
+        };
+    } catch(err) {
+        msg.innerHTML = '&#10060; Camera blocked. Allow camera in browser and refresh.';
+        document.getElementById('startMsg').textContent = 'Camera permission required.';
+        document.getElementById('startBtn').disabled = true;
+    }
+}
+
+// ════════════════════════════════════════════════════════════
+//  PRODUCTION POSE SCORING ENGINE  (v3 — gated, anti-false-positive)
+//
+//  Gate 1 — MediaPipe must have returned landmarks at all
+//  Gate 2 — Enough landmarks visible  (≥ VISIBILITY_THRESHOLD)
+//  Gate 3 — Core body landmarks present  (shoulders + hips)
+//  Gate 4 — Body is large enough in frame  (not too far away)
+//  Gate 5 — All joints required by THIS pose are visible
+//  Gate 6 — Angle mismatch penalty kills score quickly
+//  Gate 7 — If too few joints scoreable → score = 0
+//  Gate 8 — Pose mismatch guard: if every joint is way off → 0
+// ════════════════════════════════════════════════════════════
+
+// ── Thresholds (tune here) ───────────────────────────────
+const VISIBILITY_MIN      = 0.55;   // landmark must be at least this visible
+const CORE_VISIBILITY_MIN = 0.60;   // stricter for shoulder/hip anchors
+const MIN_BODY_COVERAGE   = 0.18;   // body bounding box must be ≥18% of frame height
+const MIN_JOINTS_REQUIRED = 0.60;   // at least 60% of pose joints must be scoreable
+const MISMATCH_HARD_ZERO  = 50;     // degrees off → score for THAT joint = 0 (not partial)
+const POSE_MISMATCH_LIMIT = 0.70;   // if >70% joints are at zero → overall = 0
+const DEGREES_PER_POINT   = 1.8;    // each degree off costs this many score points
+const MAX_SCORE           = 100;
+
+// ── Landmark index map ───────────────────────────────────
+const LM = {
+    nose:0,
+    left_shoulder:11,  right_shoulder:12,
+    left_elbow:13,     right_elbow:14,
+    left_wrist:15,     right_wrist:16,
+    left_hip:23,       right_hip:24,
+    left_knee:25,      right_knee:26,
+    left_ankle:27,     right_ankle:28
+};
+
+// Core landmarks — must ALL be visible for ANY score
+const CORE_LANDMARKS = [
+    LM.left_shoulder, LM.right_shoulder,
+    LM.left_hip,      LM.right_hip
+];
+
+// Joint connection definitions (triplet: A-B-C, angle measured at B)
+const CONN = {
+    left_elbow:    ['left_shoulder','left_elbow','left_wrist'],
+    right_elbow:   ['right_shoulder','right_elbow','right_wrist'],
+    left_shoulder: ['left_elbow','left_shoulder','left_hip'],
+    right_shoulder:['right_elbow','right_shoulder','right_hip'],
+    left_hip:      ['left_shoulder','left_hip','left_knee'],
+    right_hip:     ['right_shoulder','right_hip','right_knee'],
+    left_knee:     ['left_hip','left_knee','left_ankle'],
+    right_knee:    ['right_hip','right_knee','right_ankle']
+};
+
+// ── Gate 1+2: Visibility helper ──────────────────────────
+function isVisible(lm, threshold = VISIBILITY_MIN) {
+    return lm && lm.visibility != null && lm.visibility >= threshold;
+}
+
+// ── Gate 3: Check all core landmarks are present ─────────
+function coreBodyVisible(lms) {
+    return CORE_LANDMARKS.every(idx => isVisible(lms[idx], CORE_VISIBILITY_MIN));
+}
+
+// ── Gate 4: Body size check (not too far / partial) ──────
+function bodyLargeEnough(lms) {
+    // Measure vertical span: nose to ankle
+    const nose   = lms[LM.nose];
+    const lankle = lms[LM.left_ankle];
+    const rankle = lms[LM.right_ankle];
+    if (!isVisible(nose, 0.3)) return false;
+    const ankleY = (isVisible(lankle,0.3) && isVisible(rankle,0.3))
+        ? (lankle.y + rankle.y) / 2
+        : isVisible(lankle,0.3) ? lankle.y : rankle.y;
+    if (!ankleY) return false;
+    const span = Math.abs(ankleY - nose.y); // fraction of frame height
+    return span >= MIN_BODY_COVERAGE;
+}
+
+// ── Angle calculation ────────────────────────────────────
+function getAngle(a, b, c) {
+    const rad = Math.atan2(c.y - b.y, c.x - b.x)
+              - Math.atan2(a.y - b.y, a.x - b.x);
+    let deg = Math.abs(rad * 180 / Math.PI);
+    return deg > 180 ? 360 - deg : deg;
+}
+
+function jointAngle(lms, name) {
+    const conn = CONN[name];
+    if (!conn) return null;
+    const a  = lms[LM[conn[0]]];
+    const b  = lms[LM[conn[1]]];
+    const c  = lms[LM[conn[2]]];
+    // All 3 points must be visible
+    if (!isVisible(a) || !isVisible(b) || !isVisible(c)) return null;
+    return getAngle(a, b, c);
+}
+
+// ── Gate 5+6+7+8: Main scoring function ─────────────────
+function calcAccuracy(lms) {
+    const joints  = {};
+    const reasons = [];   // why score might be 0
+
+    // Gate 3 — Core body check
+    if (!coreBodyVisible(lms)) {
+        return {
+            joints: {}, overall: 0,
+            reason: '⚠️ Core body not visible — show shoulders and hips'
+        };
+    }
+
+    // Gate 4 — Body size check
+    if (!bodyLargeEnough(lms)) {
+        return {
+            joints: {}, overall: 0,
+            reason: '📏 Step closer — full body must be in frame'
+        };
+    }
+
+    // Gates 5, 6, 7, 8 — Joint-by-joint scoring
+    const targetJoints  = Object.entries(POSE_DATA.keyAngles);
+    let scorableCount   = 0;
+    let zeroCount       = 0;
+    let totalScore      = 0;
+
+    for (const [name, targetAngle] of targetJoints) {
+        const actualAngle = jointAngle(lms, name);
+
+        if (actualAngle === null) {
+            // Joint not visible — count as missing, penalize
+            joints[name] = { actual: null, target: targetAngle, score: 0, missing: true };
+            zeroCount++;
+            continue;
+        }
+
+        scorableCount++;
+        const diff = Math.abs(actualAngle - targetAngle);
+
+        let score;
+        if (diff >= MISMATCH_HARD_ZERO) {
+            // Gate 6: hard zero for massive mismatch
+            score = 0;
+            zeroCount++;
+        } else {
+            // Smooth penalty: each degree costs DEGREES_PER_POINT points
+            score = Math.max(0, MAX_SCORE - diff * DEGREES_PER_POINT);
+            // Extra penalty: if diff > 30°, apply additional 20% reduction
+            if (diff > 30) score = Math.round(score * 0.80);
+            score = Math.round(score);
+            if (score === 0) zeroCount++;
+        }
+
+        joints[name] = { actual: Math.round(actualAngle), target: targetAngle, score };
+        totalScore  += score;
+    }
+
+    const totalJoints = targetJoints.length;
+
+    // Gate 7: too few joints visible → 0
+    const scorableFraction = scorableCount / totalJoints;
+    if (scorableFraction < MIN_JOINTS_REQUIRED) {
+        return {
+            joints, overall: 0,
+            reason: `🕵️ Only ${scorableCount}/${totalJoints} joints visible — move into full frame`
+        };
+    }
+
+    // Gate 8: too many joints at hard zero → pose mismatch → 0
+    const zeroFraction = zeroCount / totalJoints;
+    if (zeroFraction > POSE_MISMATCH_LIMIT) {
+        return {
+            joints, overall: 0,
+            reason: '❌ Pose mismatch — check your position and try again'
+        };
+    }
+
+    // Average over ALL target joints (missing ones = 0, not skipped)
+    // This prevents false positives from partial body matches
+    const overall = Math.round(totalScore / totalJoints);
+
+    return { joints, overall, reason: null };
+}
+
+// ── Results handler ──────────────────────────────────────
+function onResults(results) {
+    canvas.width  = videoEl.videoWidth  || 640;
+    canvas.height = videoEl.videoHeight || 480;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Gate 1 — No landmarks at all
+    if (!results.poseLandmarks || results.poseLandmarks.length === 0) {
+        if (isDetecting) {
+            accuracyScores.push(0);
+            updateAccVal(0, 'angle');
+            resetJointBars();
+        }
+        updateFeedback('📷 No person detected — step into frame', 'warn');
+        showNoPoseOverlay(true, 'No person in frame');
+        return;
+    }
+
+    showNoPoseOverlay(false);
+    drawSkeleton(results.poseLandmarks);
+
+    if (!isDetecting) return;
+
+    // Run gated scoring
+    const result = calcAccuracy(results.poseLandmarks);
+
+    // If score is 0 due to a gate, show the specific reason
+    if (result.overall === 0 && result.reason) {
+        accuracyScores.push(0);
+        updateAccVal(0, 'angle');
+        resetJointBars();
+        updateFeedback(result.reason, 'warn');
+        document.getElementById('correctionsList').innerHTML =
+            `<div class="correction-item" style="color:#FF6B8A">${result.reason}</div>`;
+        return;
+    }
+
+    updateJointBars(result);
+
+    if (dlReady) {
+        yogaClassifier.scoreForPose(results.poseLandmarks, POSE_DATA.id)
+            .then(dl => {
+                if (!dl) {
+                    accuracyScores.push(result.overall);
+                    updateAccVal(result.overall, 'angle');
+                    updateCorrections(result);
+                    return;
+                }
+                document.getElementById('dlPoseName').textContent = dl.top1Pose.replace(/_/g,' ');
+                document.getElementById('dlConf').textContent     = dl.top1Conf + '%';
+                document.getElementById('dlPoseName').style.color = dl.isTop1 ? '#00E676' : '#F5C842';
+
+                // Only blend if angle score is non-zero (prevents DL inflating bad frames)
+                let final;
+                if (result.overall === 0) {
+                    final = 0;
+                } else {
+                    final = Math.round(dl.dlScore * 0.55 + result.overall * 0.45);
+                }
+
+                accuracyScores.push(final);
+                updateAccVal(final, 'AI');
+
+                if (!dl.isTop1 && dl.top1Conf > 60) {
+                    updateFeedback('AI: Looks more like "' + dl.top1Pose.replace(/_/g,' ') + '" — adjust!', 'warn');
+                } else if (dl.isTop1 && dl.top1Conf > 70) {
+                    updateFeedback('✅ ' + POSE_DATA.name + ' confirmed! (' + dl.top1Conf + '% confident)', 'good');
+                }
+                updateCorrections(result);
+            });
+    } else {
+        accuracyScores.push(result.overall);
+        updateAccVal(result.overall, 'angle');
+        updateCorrections(result);
+    }
+}
+
+// ── No-pose overlay helper ───────────────────────────────
+function showNoPoseOverlay(show, msg) {
+    let el = document.getElementById('noPoseOverlay');
+    if (!el) {
+        el = document.createElement('div');
+        el.id = 'noPoseOverlay';
+        el.style.cssText = `
+            position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+            background:rgba(0,0,0,0.75); backdrop-filter:blur(6px);
+            border:1px solid rgba(255,107,138,0.4); border-radius:12px;
+            padding:16px 28px; text-align:center; z-index:15;
+            color:#FF6B8A; font-size:0.95rem; font-weight:600; pointer-events:none;
+        `;
+        canvas.parentElement.appendChild(el);
+    }
+    el.style.display = show ? 'block' : 'none';
+    if (show) el.textContent = '⚠️ ' + (msg || 'No Pose Detected');
+}
+
+// ── Reset joint bars to 0 ────────────────────────────────
+function resetJointBars() {
+    for (const name of Object.keys(POSE_DATA.keyAngles)) {
+        const bar = document.getElementById('bar-' + name);
+        const sts = document.getElementById('status-' + name);
+        if (bar) { bar.style.width = '0%'; bar.style.background = '#FF1744'; }
+        if (sts) { sts.textContent = '0%'; sts.style.color = '#FF1744'; }
+    }
+    document.getElementById('correctionsList').innerHTML =
+        '<p class="no-correction" style="color:#FF6B8A">⚠️ No valid pose detected</p>';
+}
+
+// ── Drawing — colour skeleton by visibility quality ──────
+function drawSkeleton(lms) {
+    const BONES = [
+        [11,12],[11,13],[13,15],[12,14],[14,16],
+        [11,23],[12,24],[23,24],[23,25],[24,26],
+        [25,27],[26,28],[27,29],[28,30],[29,31],[30,32]
+    ];
+    BONES.forEach(([a, b]) => {
+        const pa = lms[a], pb = lms[b];
+        if (!pa || !pb || pa.visibility < 0.3 || pb.visibility < 0.3) return;
+        const minVis = Math.min(pa.visibility, pb.visibility);
+        // Colour bone by confidence: green=high, yellow=medium, red=low
+        const boneColor = minVis >= 0.7
+            ? 'rgba(0,230,118,0.85)'
+            : minVis >= 0.5
+            ? 'rgba(255,214,0,0.75)'
+            : 'rgba(255,107,138,0.6)';
+        ctx.beginPath();
+        ctx.lineWidth   = 3;
+        ctx.strokeStyle = boneColor;
+        ctx.moveTo(pa.x * canvas.width, pa.y * canvas.height);
+        ctx.lineTo(pb.x * canvas.width, pb.y * canvas.height);
+        ctx.stroke();
+    });
+    // Draw keypoints
+    lms.forEach(lm => {
+        if (lm.visibility < 0.3) return;
+        const x = lm.x * canvas.width;
+        const y = lm.y * canvas.height;
+        const dotColor = lm.visibility >= 0.7 ? '#00E676'
+                       : lm.visibility >= 0.5 ? '#FFD600' : '#FF6B8A';
+        ctx.beginPath();
+        ctx.arc(x, y, 5, 0, 2 * Math.PI);
+        ctx.fillStyle   = dotColor;
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth   = 1.5;
+        ctx.stroke();
+    });
+}
+
+// ── UI Helpers ───────────────────────────────────────────
+function updateAccVal(score, method) {
+    const el = document.getElementById('accVal');
+    el.textContent = score + '%';
+    el.style.color = score >= 75 ? '#00E676'
+                   : score >= 50 ? '#FFD600'
+                   : score >   0 ? '#FF8C00'
+                   : '#FF1744';
+    document.getElementById('accMethod').textContent = method;
+}
+
+function updateJointBars(acc) {
+    for (const [name, data] of Object.entries(acc.joints)) {
+        const bar = document.getElementById('bar-' + name);
+        const sts = document.getElementById('status-' + name);
+        if (!bar) continue;
+
+        if (data.missing) {
+            bar.style.width      = '0%';
+            bar.style.background = '#484F58';
+            sts.textContent      = 'N/A';
+            sts.style.color      = '#484F58';
+        } else {
+            bar.style.width      = data.score + '%';
+            bar.style.background = data.score >= 75 ? '#00E676'
+                                 : data.score >= 50 ? '#FFD600' : '#FF1744';
+            sts.textContent      = Math.round(data.score) + '%';
+            sts.style.color      = bar.style.background;
+        }
+    }
+}
+function updateCorrections(acc){
+    const corrections=[];
+    for(const[name,data] of Object.entries(acc.joints)){
+        if(data.score<70&&POSE_DATA.corrections[name])corrections.push(POSE_DATA.corrections[name]);
+    }
+    const corrEl=document.getElementById('correctionsList');
+    if(corrections.length){
+        corrEl.innerHTML=corrections.map(c=>`<div class="correction-item">&#9888; ${c}</div>`).join('');
+        updateFeedback('&#9888; '+corrections[0],'warn');
+    } else {
+        corrEl.innerHTML='<p class="no-correction">&#10003; Great form! Hold steady!</p>';
+        updateFeedback('&#10003; Excellent form!','good');
+    }
+}
+function updateFeedback(msg,type){
+    const p=document.getElementById('feedbackPill');
+    p.innerHTML=msg; p.className='feedback-pill '+(type||'');
+}
+
+// ── Breathing ────────────────────────────────────────────
+function startBreathing(){
+    const pats=POSE_DATA.breathing,circle=document.getElementById('breathCircle'),txt=document.getElementById('breathText');
+    let idx=0;
+    const c=()=>{const p=pats[idx%pats.length];txt.textContent=p;
+        circle.className='breath-circle '+(p.toLowerCase().includes('inhale')?'inhale':'exhale');idx++;};
+    c();breathInterval=setInterval(c,4000);
+}
+
+// ── Timer ────────────────────────────────────────────────
+function startTimer(){
+    const ring=document.getElementById('timerRing'),numEl=document.getElementById('timerNum'),C=2*Math.PI*35;
+    timeLeft=POSE_DATA.duration;
+    timerInterval=setInterval(()=>{
+        timeLeft--;numEl.textContent=timeLeft;
+        ring.style.strokeDashoffset=C*(1-(POSE_DATA.duration-timeLeft)/POSE_DATA.duration);
+        if(timeLeft<=0){clearInterval(timerInterval);clearInterval(breathInterval);finishPose();}
+    },1000);
+}
+
+// ── Finish ───────────────────────────────────────────────
+function finishPose(){
+    isDetecting=false;
+    const avg=accuracyScores.length?Math.round(accuracyScores.reduce((a,b)=>a+b,0)/accuracyScores.length):0;
+    const key='yoga_acc_'+ISSUE_ID;
+    const saved=JSON.parse(sessionStorage.getItem(key)||'[]');
+    saved.push({pose:POSE_DATA.name,accuracy:avg,index:POSE_INDEX,usedDL:dlReady});
+    sessionStorage.setItem(key,JSON.stringify(saved));
+    document.getElementById('nextScore').textContent=avg+'% Accuracy';
+    document.getElementById('nextOverlay').style.display='flex';
+    speak('Great job! '+POSE_DATA.name+' complete with '+avg+' percent accuracy!');
+    if(HAS_NEXT){
+        let cd=5;const cdEl=document.getElementById('nextCountdown');
+        const iv=setInterval(()=>{cd--;cdEl.textContent='Moving in '+cd+'...';
+            if(cd<=0){clearInterval(iv);document.getElementById('nextBtn').click();}},1000);
+    }
+}
+
+// ── Start Detection ──────────────────────────────────────
+async function startDetection(){
+    document.getElementById('startOverlay').style.display='none';
+    document.getElementById('breathingOverlay').style.display='flex';
+    speak('Starting '+POSE_DATA.name+'. Get into position!');
+    updateFeedback('Get into position!','');
+    await new Promise(r=>setTimeout(r,2000));
+    isDetecting=true;startTimer();startBreathing();
+}
+
+// ── TTS ──────────────────────────────────────────────────
+function speak(t){
+    if(!('speechSynthesis' in window))return;
+    window.speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(t);u.rate=0.92;window.speechSynthesis.speak(u);
+}
+
+window.addEventListener('load',initCamera);
+</script>
+{% endblock %}

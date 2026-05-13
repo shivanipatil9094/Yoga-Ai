@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Yoga AI Trainer{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <nav class="navbar">
+        <a href="/" class="nav-logo">
+            <span class="logo-icon">🧘</span>
+            <span class="logo-text">Yoga<em>AI</em></span>
+        </a>
+        <div class="nav-links">
+            <a href="/" class="nav-link">Home</a>
+            <a href="/women" class="nav-link nav-link-women">🌸 Women</a>
+            <a href="/diet" class="nav-link nav-link-diet">🥗 Diet Plan</a>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- CHATBOT -->
+    <div class="chatbot-bubble" id="chatbotBubble" onclick="toggleChatbot()">
+        <span class="chat-icon">💬</span>
+        <span class="chat-badge" id="chatBadge" style="display:none">1</span>
+    </div>
+
+    <div class="chatbot-panel" id="chatbotPanel">
+        <div class="chat-header">
+            <div class="chat-header-info">
+                <div class="chat-avatar">🧘</div>
+                <div>
+                    <div class="chat-name">Yoga AI</div>
+                    <div class="chat-status">● Online</div>
+                </div>
+            </div>
+            <button class="chat-close" onclick="toggleChatbot()">✕</button>
+        </div>
+        <div class="chat-messages" id="chatMessages">
+            <div class="chat-msg bot">
+                <div class="msg-bubble">Namaste! 🙏 I'm your Yoga AI assistant. Ask me anything about yoga, poses, or wellness!</div>
+            </div>
+            <div class="chat-suggestions">
+                <button class="suggest-btn" onclick="sendSuggestion('yoga for hair fall')">Hair Fall</button>
+                <button class="suggest-btn" onclick="sendSuggestion('yoga for back pain')">Back Pain</button>
+                <button class="suggest-btn" onclick="sendSuggestion('yoga for stress and anxiety')">Stress</button>
+                <button class="suggest-btn" onclick="sendSuggestion('yoga for skin glow')">Skin Glow</button>
+                <button class="suggest-btn" onclick="sendSuggestion('daily yoga routine')">Daily Routine</button>
+                <button class="suggest-btn" onclick="sendSuggestion('beginner yoga guide')">Beginner</button>
+            </div>
+        </div>
+        <div class="chat-input-row">
+            <input type="text" id="chatInput" placeholder="Ask about yoga..." onkeypress="if(event.key==='Enter')sendChat()">
+            <button class="chat-send-btn" onclick="sendChat()">➤</button>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/chatbot.js') }}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

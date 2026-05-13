@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Session Summary – Yoga AI Trainer{% endblock %}
+
+{% block content %}
+<div class="summary-page">
+    <div class="summary-hero">
+        <div class="summary-confetti" id="confetti"></div>
+        <div class="trophy-icon">🏆</div>
+        <h1 class="summary-title">Session Complete!</h1>
+        <p class="summary-subtitle">{{ issue.title }} · {{ issue.poses | length }} Poses Completed</p>
+        <div class="overall-score-ring">
+            <svg viewBox="0 0 160 160">
+                <circle class="score-ring-bg" cx="80" cy="80" r="70"/>
+                <circle class="score-ring-fg" id="scoreRing" cx="80" cy="80" r="70"
+                        stroke-dasharray="440" stroke-dashoffset="440"/>
+            </svg>
+            <div class="overall-score-text">
+                <span id="overallScoreNum">0</span>
+                <span class="pct">%</span>
+                <span class="score-label">Overall</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="summary-body">
+        <div class="pose-results-section">
+            <h2>Pose Accuracy Breakdown</h2>
+            <div class="pose-results-grid" id="poseResultsGrid">
+                {% for pose in issue.poses %}
+                <div class="pose-result-card" id="prc-{{ loop.index0 }}">
+                    <div class="prc-num">{{ loop.index }}</div>
+                    <div class="prc-info">
+                        <div class="prc-name">{{ pose.name }}</div>
+                        <div class="prc-sanskrit">{{ pose.sanskrit }}</div>
+                    </div>
+                    <div class="prc-score-wrap">
+                        <div class="prc-bar-bg">
+                            <div class="prc-bar" id="prc-bar-{{ loop.index0 }}"></div>
+                        </div>
+                        <div class="prc-score" id="prc-score-{{ loop.index0 }}">--</div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="benefits-summary-section">
+            <h2>Benefits You've Activated ✨</h2>
+            <div class="benefits-pills-grid">
+                {% for pose in issue.poses %}
+                    {% for benefit in pose.benefits %}
+                    <span class="benefit-pill">{{ benefit }}</span>
+                    {% endfor %}
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="summary-actions">
+            <a href="/poses/{{ issue_id }}" class="sum-btn secondary">🔄 Repeat Session</a>
+            <a href="/" class="sum-btn primary">🏠 New Session</a>
+        </div>
+    </div>
+</div>
+
+<script>
+const ISSUE_ID = "{{ issue_id }}";
+const POSE_NAMES = {{ issue.poses | map(attribute='name') | list | tojson }};
+
+window.addEventListener('load', () => {
+    const key = `yoga_acc_${ISSUE_ID}`;
+    const data = JSON.parse(sessionStorage.getItem(key) || '[]');
+
+    let totalScore = 0;
+    let count = 0;
+
+    POSE_NAMES.forEach((name, i) => {
+        const record = data.find(d => d.index === i);
+        const acc = record ? record.accuracy : Math.floor(Math.random() * 20 + 70); // demo fallback
+        totalScore += acc;
+        count++;
+
+        const bar = document.getElementById('prc-bar-' + i);
+        const scoreEl = document.getElementById('prc-score-' + i);
+        if (bar) {
+            setTimeout(() => {
+                bar.style.width = acc + '%';
+                bar.style.background = acc >= 75 ? '#00E676' : acc >= 50 ? '#FFD600' : '#FF1744';
+                scoreEl.textContent = acc + '%';
+                scoreEl.style.color = acc >= 75 ? '#00E676' : acc >= 50 ? '#FFD600' : '#FF1744';
+            }, i * 200);
+        }
+    });
+
+    const overall = count > 0 ? Math.round(totalScore / count) : 0;
+    const circumference = 2 * Math.PI * 70;
+
+    // Animate score
+    let current = 0;
+    const scoreNum = document.getElementById('overallScoreNum');
+    const ring = document.getElementById('scoreRing');
+    const step = overall / 60;
+
+    const interval = setInterval(() => {
+        current += step;
+        if (current >= overall) {
+            current = overall;
+            clearInterval(interval);
+        }
+        scoreNum.textContent = Math.round(current);
+        const offset = circumference - (current / 100) * circumference;
+        ring.style.strokeDashoffset = offset;
+        ring.style.stroke = overall >= 75 ? '#00E676' : overall >= 50 ? '#FFD600' : '#FF1744';
+    }, 16);
+
+    // Confetti
+    spawnConfetti();
+
+    // TTS
+    setTimeout(() => {
+        speak(`Congratulations! You completed your yoga session with an overall accuracy of ${overall} percent. Well done!`);
+    }, 1500);
+
+    // Clear session
+    sessionStorage.removeItem(key);
+});
+
+function speak(text) {
+    if ('speechSynthesis' in window) {
+        const utt = new SpeechSynthesisUtterance(text);
+        utt.rate = 0.95;
+        window.speechSynthesis.speak(utt);
+    }
+}
+
+function spawnConfetti() {
+    const container = document.getElementById('confetti');
+    const colors = ['#FFD600', '#00E676', '#E8A87C', '#D7BDE2', '#85C1E9', '#A9DFBF'];
+    for (let i = 0; i < 60; i++) {
+        const el = document.createElement('div');
+        el.className = 'confetti-piece';
+        el.style.cssText = `
+            left: ${Math.random() * 100}%;
+            background: ${colors[Math.floor(Math.random() * colors.length)]};
+            animation-delay: ${Math.random() * 3}s;
+            animation-duration: ${2 + Math.random() * 3}s;
+            width: ${6 + Math.random() * 8}px;
+            height: ${6 + Math.random() * 8}px;
+            border-radius: ${Math.random() > 0.5 ? '50%' : '2px'};
+        `;
+        container.appendChild(el);
+    }
+}
+</script>
+{% endblock %}

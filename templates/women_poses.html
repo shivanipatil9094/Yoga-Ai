@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}{{ issue.title }} – Poses{% endblock %}
+
+{% block extra_css %}
+<style>
+.wp-page { padding: 0; }
+
+.wp-header {
+    background: linear-gradient(135deg, var(--bg2), var(--bg3));
+    border-bottom: 1px solid var(--border);
+    padding: 30px 40px 40px;
+    position: relative; overflow: hidden;
+}
+.wp-header::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(circle at 80% 50%, var(--wcolor), transparent 60%);
+    opacity: 0.05; pointer-events: none;
+}
+.wp-back { display:inline-flex; align-items:center; gap:6px; color:var(--text-dim); font-size:.85rem; margin-bottom:20px; position:relative; z-index:1; }
+.wp-back:hover { color:var(--jade); }
+.wp-hero { text-align:center; position:relative; z-index:1; }
+.wp-icon-lg { font-size:3.5rem; display:block; margin-bottom:10px; }
+.wp-title { font-family:var(--font-display); font-size:clamp(1.8rem,3.5vw,2.8rem); font-weight:400; margin-bottom:8px; }
+.wp-tagline { color:var(--text-dim); margin-bottom:20px; }
+.wp-session-info { display:flex; gap:16px; justify-content:center; flex-wrap:wrap; }
+.wp-session-info span {
+    font-size:.82rem; color:var(--text-dim);
+    background:rgba(255,255,255,.04); border:1px solid var(--border);
+    border-radius:50px; padding:5px 14px;
+}
+
+.wp-body { max-width:1100px; margin:0 auto; padding:36px 40px 60px; }
+
+.wp-intro { text-align:center; margin-bottom:36px; }
+.wp-intro h2 { font-family:var(--font-display); font-size:1.6rem; font-weight:400; margin-bottom:8px; }
+.wp-intro p { color:var(--text-dim); margin-bottom:22px; }
+
+.start-all-btn {
+    display:inline-flex; align-items:center; gap:10px;
+    background:var(--wcolor); color:#000; font-weight:700; font-size:1rem;
+    border-radius:50px; padding:14px 36px; transition:all .3s;
+    box-shadow:0 4px 20px rgba(0,0,0,.3);
+}
+.start-all-btn:hover { transform:translateY(-2px); opacity:.9; }
+
+.wp-cards-grid {
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(280px,1fr));
+    gap:16px;
+}
+
+.wp-card {
+    background:var(--bg2); border:1px solid var(--border);
+    border-radius:var(--radius); padding:24px;
+    display:flex; flex-direction:column; gap:10px;
+    transition:transform .2s, border-color .2s;
+    animation:fadeInUp .4s ease both;
+    animation-delay:calc(var(--n) * 0.07s);
+}
+@keyframes fadeInUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+.wp-card:hover { transform:translateY(-4px); border-color:var(--wcolor); }
+
+.wp-card-num {
+    width:30px; height:30px; border-radius:50%;
+    background:var(--wcolor); color:#000;
+    font-size:.78rem; font-weight:700;
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+}
+.wp-card-name { font-family:var(--font-display); font-size:1.15rem; font-weight:500; }
+.wp-card-sanskrit { font-size:.72rem; color:var(--text-dim); font-style:italic; }
+.wp-card-meta { display:flex; gap:8px; }
+.wp-card-tag {
+    font-size:.65rem; color:var(--text-dim);
+    background:rgba(255,255,255,.04); border:1px solid var(--border);
+    border-radius:50px; padding:3px 10px;
+}
+.wp-card-benefits { list-style:none; padding:0; }
+.wp-card-benefits li {
+    font-size:.78rem; color:var(--text-dim); padding:3px 0;
+    display:flex; align-items:flex-start; gap:6px;
+}
+.wp-card-benefits li::before { content:'✓'; color:var(--wcolor); flex-shrink:0; font-weight:700; }
+.wp-card-link {
+    display:inline-block; font-size:.82rem; font-weight:600;
+    color:var(--wcolor); transition:letter-spacing .2s;
+}
+.wp-card-link:hover { letter-spacing:.03em; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="wp-page" style="--wcolor: {{ issue.color }}">
+    <div class="wp-header">
+        <a href="/women/{{ issue_id }}" class="wp-back">← Back to Overview</a>
+        <div class="wp-hero">
+            <span class="wp-icon-lg">{{ issue.icon }}</span>
+            <h1 class="wp-title">{{ issue.title }}</h1>
+            <p class="wp-tagline">{{ issue.tagline }}</p>
+            <div class="wp-session-info">
+                <span>🕐 ~{{ issue.poses|length * 13 }} minutes</span>
+                <span>🧘 {{ issue.poses|length }} poses</span>
+                <span>📷 Real-time detection</span>
+                <span>{{ issue.routine.best_time }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="wp-body">
+        <div class="wp-intro">
+            <h2>Your Personalised Women's Session</h2>
+            <p>Complete all {{ issue.poses|length }} poses in sequence with real-time pose detection and accuracy feedback.</p>
+            <a href="/women/{{ issue_id }}/instruction/{{ issue.poses[0].id }}" class="start-all-btn">
+                ▶ Start Full Session
+            </a>
+        </div>
+
+        <div class="wp-cards-grid">
+            {% for pose in issue.poses %}
+            <div class="wp-card" style="--n: {{ loop.index }}">
+                <div class="wp-card-num">{{ loop.index }}</div>
+                <div class="wp-card-name">{{ pose.name }}</div>
+                <div class="wp-card-sanskrit">{{ pose.sanskrit }}</div>
+                <div class="wp-card-meta">
+                    <span class="wp-card-tag">⏱ {{ pose.duration }}s</span>
+                    <span class="wp-card-tag">{{ pose.difficulty }}</span>
+                </div>
+                <ul class="wp-card-benefits">
+                    {% for b in pose.benefits[:2] %}
+                    <li>{{ b }}</li>
+                    {% endfor %}
+                </ul>
+                <a href="/women/{{ issue_id }}/instruction/{{ pose.id }}" class="wp-card-link">
+                    Practice this pose →
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

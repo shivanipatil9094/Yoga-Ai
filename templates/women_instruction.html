@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}{{ pose.name }} – Women's Yoga Instructions{% endblock %}
+
+{% block content %}
+<div class="instruction-page">
+    <div class="instr-header">
+        <a href="/women/{{ issue_id }}/poses" class="back-btn">← Back to Poses</a>
+        <div class="pose-progress">
+            Pose {{ pose_index + 1 }} of {{ total_poses }} · {{ issue.title }}
+        </div>
+    </div>
+
+    <div class="instr-layout">
+
+        <!-- LEFT: Steps + breathing + TTS -->
+        <div class="instr-left">
+            <div class="pose-title-block">
+                <h1 class="instr-title">{{ pose.name }}</h1>
+                <p class="instr-sanskrit">{{ pose.sanskrit }}</p>
+                <div class="instr-tags">
+                    <span class="itag">⏱ {{ pose.duration }} seconds</span>
+                    <span class="itag">{{ pose.difficulty }}</span>
+                    <span class="itag" style="background:rgba(244,114,182,.1); border-color:rgba(244,114,182,.3); color:#f472b6;">🌸 Women's Special</span>
+                </div>
+            </div>
+
+            {% if pose.precaution %}
+            <div style="background:rgba(251,113,133,.07); border:1px solid rgba(251,113,133,.25); border-radius:10px; padding:12px 16px; margin-bottom:20px; font-size:.8rem; color:#fca5a5; line-height:1.5;">
+                ⚠️ <strong>Precaution:</strong> {{ pose.precaution }}
+            </div>
+            {% endif %}
+
+            <div class="steps-block">
+                <h3>Step-by-Step Instructions</h3>
+                <ol class="steps-list" id="stepsList">
+                    {% for step in pose.steps %}
+                    <li class="step-item-instr" data-step="{{ loop.index0 }}">
+                        <span class="step-num-instr">{{ loop.index }}</span>
+                        <span class="step-text">{{ step }}</span>
+                    </li>
+                    {% endfor %}
+                </ol>
+            </div>
+
+            <div class="breathing-block">
+                <h3>🌬️ Breathing Pattern</h3>
+                <div class="breathing-tags">
+                    {% for b in pose.breathing %}
+                    <span class="breath-tag">{{ b }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="tts-controls">
+                <button class="tts-btn" id="ttsBtn" onclick="readInstructions()">
+                    🔊 Read Instructions Aloud
+                </button>
+                <button class="tts-stop-btn" id="ttsStopBtn" onclick="stopTTS()" style="display:none">
+                    ⏹ Stop
+                </button>
+            </div>
+        </div>
+
+        <!-- RIGHT: Image + benefits + start button -->
+        <div class="instr-right">
+            <div class="pose-visual-card">
+                <div class="pose-image-wrap">
+                    <img
+                        src="{{ url_for('static', filename='images/' ~ image_file) }}"
+                        alt="{{ pose.name }}"
+                        class="pose-img"
+                        onerror="this.style.display='none'; document.getElementById('poseFallback').style.display='flex';"
+                    >
+                    <div class="pose-img-fallback" id="poseFallback" style="display:none">
+                        <span class="pose-emoji-lg">🧘</span>
+                    </div>
+                    <div class="pose-img-label">
+                        <span class="pose-img-name">{{ pose.name }}</span>
+                        <span class="pose-img-sanskrit">{{ pose.sanskrit }}</span>
+                    </div>
+                    <div class="pose-difficulty-badge">{{ pose.difficulty }}</div>
+                </div>
+            </div>
+
+            <div class="benefits-block">
+                <h3>✨ Benefits</h3>
+                <ul class="benefits-list">
+                    {% for benefit in pose.benefits %}
+                    <li>{{ benefit }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            <div class="instr-actions">
+                <a href="/women/{{ issue_id }}/detect/{{ pose.id }}" class="detect-start-btn">
+                    📷 Start Pose Detection
+                </a>
+                {% if pose_index + 1 < total_poses %}
+                <a href="/women/{{ issue_id }}/instruction/{{ issue.poses[pose_index + 1].id }}" class="skip-btn">
+                    Skip to next pose →
+                </a>
+                {% endif %}
+            </div>
+        </div>
+
+    </div><!-- end instr-layout -->
+</div>
+
+<script>
+const poseSteps   = {{ pose.steps    | tojson }};
+const poseName    = {{ pose.name     | tojson }};
+const poseSans    = {{ pose.sanskrit | tojson }};
+const breathing   = {{ pose.breathing| tojson }};
+const poseDuration= {{ pose.duration }};
+
+function buildTTSText() {
+    let t = `${poseName}, also known as ${poseSans}. `;
+    t += `This pose runs for ${poseDuration} seconds. `;
+    t += `Here are the steps. `;
+    poseSteps.forEach((s,i) => { t += `Step ${i+1}: ${s}. `; });
+    t += `Breathing: ${breathing.join('. ')}. `;
+    t += `Click Start Pose Detection when ready!`;
+    return t;
+}
+
+function readInstructions() {
+    if (!('speechSynthesis' in window)) return alert('TTS not supported in this browser. Use Chrome.');
+    window.speechSynthesis.cancel();
+    const utt = new SpeechSynthesisUtterance(buildTTSText());
+    utt.rate  = 0.9; utt.pitch = 1;
+    const voices = window.speechSynthesis.getVoices();
+    const v = voices.find(v => v.lang.startsWith('en')) || voices[0];
+    if (v) utt.voice = v;
+    utt.onstart = () => {
+        document.getElementById('ttsBtn').style.display    = 'none';
+        document.getElementById('ttsStopBtn').style.display= 'inline-flex';
+        highlightSteps();
+    };
+    utt.onend = () => {
+        document.getElementById('ttsBtn').style.display    = 'inline-flex';
+        document.getElementById('ttsStopBtn').style.display= 'none';
+        clearHighlights();
+    };
+    window.speechSynthesis.speak(utt);
+}
+
+function stopTTS() {
+    window.speechSynthesis.cancel();
+    document.getElementById('ttsBtn').style.display    = 'inline-flex';
+    document.getElementById('ttsStopBtn').style.display= 'none';
+    clearHighlights();
+}
+
+let stepInterval;
+function highlightSteps() {
+    const steps = document.querySelectorAll('.step-item-instr');
+    let idx = 0;
+    steps.forEach(s => s.classList.remove('active'));
+    stepInterval = setInterval(() => {
+        steps.forEach(s => s.classList.remove('active'));
+        if (idx < steps.length) { steps[idx].classList.add('active'); idx++; }
+        else clearInterval(stepInterval);
+    }, 3000);
+}
+function clearHighlights() {
+    clearInterval(stepInterval);
+    document.querySelectorAll('.step-item-instr').forEach(s => s.classList.remove('active'));
+}
+
+// Auto-intro on load
+setTimeout(() => {
+    if ('speechSynthesis' in window) {
+        const intro = new SpeechSynthesisUtterance(`Welcome to ${poseName}. Let me guide you through the steps.`);
+        intro.rate = 0.9;
+        window.speechSynthesis.speak(intro);
+    }
+}, 800);
+</script>
+{% endblock %}

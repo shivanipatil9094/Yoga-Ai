@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% block title %}{{ issue.title }} – Women's Yoga{% endblock %}
+
+{% block extra_css %}
+<style>
+.women-detail-page { padding: 0; }
+
+/* Hero */
+.wd-hero {
+    background: linear-gradient(135deg, var(--bg2), var(--bg3));
+    border-bottom: 1px solid var(--border);
+    padding: 30px 40px 36px;
+    position: relative; overflow: hidden;
+}
+.wd-hero::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(circle at 80% 50%, var(--wcolor), transparent 60%);
+    opacity: 0.05; pointer-events: none;
+}
+.wd-back { display:inline-flex; align-items:center; gap:6px; color:var(--text-dim); font-size:.85rem; margin-bottom:20px; transition:color .2s; }
+.wd-back:hover { color:var(--jade); }
+.wd-hero-inner { position: relative; z-index: 1; }
+.wd-hero-top { display:flex; align-items:flex-start; gap:20px; flex-wrap:wrap; }
+.wd-icon {
+    width:68px; height:68px; border-radius:16px; flex-shrink:0;
+    background:rgba(255,255,255,.06); border:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center; font-size:2.2rem;
+}
+.wd-hero-title { font-family:var(--font-display); font-size:clamp(1.6rem,3vw,2.5rem); font-weight:400; margin-bottom:6px; }
+.wd-tagline { font-size:.9rem; color:var(--text-dim); margin-bottom:12px; }
+.wd-routine-pills { display:flex; gap:10px; flex-wrap:wrap; }
+.wd-pill {
+    font-size:.72rem; color:var(--text-dim);
+    background:rgba(255,255,255,.04); border:1px solid var(--border);
+    border-radius:50px; padding:5px 14px;
+}
+
+/* Body */
+.wd-body { max-width:1100px; margin:0 auto; padding:36px 40px 60px; }
+
+/* Section title */
+.wd-sec-title {
+    font-family:var(--font-display); font-size:1.4rem; font-weight:400;
+    margin-bottom:20px; padding-bottom:10px; border-bottom:1px solid var(--border);
+    display:flex; align-items:center; gap:10px;
+}
+
+/* Description */
+.wd-desc {
+    font-size:.88rem; color:var(--text-dim); line-height:1.8;
+    background:var(--bg2); border:1px solid var(--border);
+    border-radius:var(--radius-sm); padding:20px;
+    margin-bottom:32px;
+    border-left:3px solid var(--wcolor);
+}
+
+/* Precautions */
+.precautions-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:10px; margin-bottom:36px; }
+.precaution-item {
+    display:flex; align-items:flex-start; gap:12px;
+    background:rgba(251,113,133,.06); border:1px solid rgba(251,113,133,.2);
+    border-radius:var(--radius-sm); padding:14px;
+}
+.prec-icon { font-size:1.1rem; flex-shrink:0; margin-top:1px; }
+.prec-text { font-size:.8rem; color:var(--text-dim); line-height:1.5; }
+
+/* Poses grid */
+.women-poses-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:16px; margin-bottom:36px; }
+.women-pose-card {
+    background:var(--bg2); border:1px solid var(--border);
+    border-radius:var(--radius); padding:22px;
+    transition:transform .2s, border-color .2s;
+    position:relative; overflow:hidden;
+}
+.women-pose-card::before {
+    content:''; position:absolute; top:0; left:0; width:3px; bottom:0;
+    background:var(--wcolor);
+}
+.women-pose-card:hover { transform:translateY(-4px); border-color:var(--wcolor); }
+.wp-num {
+    width:28px; height:28px; border-radius:50%;
+    background:var(--wcolor); color:#000;
+    font-size:.75rem; font-weight:700;
+    display:flex; align-items:center; justify-content:center;
+    margin-bottom:10px;
+}
+.wp-name { font-family:var(--font-display); font-size:1.1rem; font-weight:500; margin-bottom:3px; }
+.wp-sanskrit { font-size:.72rem; color:var(--text-dim); font-style:italic; margin-bottom:10px; }
+.wp-duration {
+    display:inline-block; font-size:.65rem; font-weight:700;
+    background:rgba(255,255,255,.05); border:1px solid var(--border);
+    border-radius:50px; padding:3px 10px; margin-bottom:12px; color:var(--text-dim);
+}
+.wp-benefits { list-style:none; padding:0; }
+.wp-benefits li {
+    font-size:.78rem; color:var(--text-dim); padding:4px 0;
+    border-bottom:1px solid rgba(255,255,255,.04);
+    display:flex; align-items:flex-start; gap:8px;
+}
+.wp-benefits li:last-child { border-bottom:none; }
+.wp-benefits li::before { content:'✓'; color:var(--wcolor); flex-shrink:0; font-weight:700; }
+
+/* Action buttons */
+.wd-actions { display:flex; gap:14px; flex-wrap:wrap; margin-top:10px; }
+.btn-women {
+    display:inline-flex; align-items:center; gap:8px;
+    background:var(--wcolor); color:#000; font-weight:700; font-size:.9rem;
+    border-radius:var(--radius-sm); padding:12px 28px; transition:all .2s;
+    box-shadow:0 4px 16px rgba(244,114,182,.25);
+}
+.btn-women:hover { transform:translateY(-2px); opacity:.9; }
+.btn-secondary {
+    display:inline-flex; align-items:center; gap:8px;
+    background:var(--bg2); border:1px solid var(--border);
+    color:var(--text); font-size:.9rem; font-weight:600;
+    border-radius:var(--radius-sm); padding:12px 28px; transition:all .2s;
+}
+.btn-secondary:hover { border-color:var(--jade); color:var(--jade); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="women-detail-page" style="--wcolor: {{ issue.color }}">
+
+    <div class="wd-hero">
+        <div class="wd-hero-inner">
+            <a href="/women" class="wd-back">&#8592; Women's Module</a>
+            <div class="wd-hero-top">
+                <div class="wd-icon">{{ issue.icon }}</div>
+                <div>
+                    <h1 class="wd-hero-title">{{ issue.title }}</h1>
+                    <p class="wd-tagline">{{ issue.tagline }}</p>
+                    <div class="wd-routine-pills">
+                        <span class="wd-pill">⏱ {{ issue.routine.duration }}</span>
+                        <span class="wd-pill">🕐 {{ issue.routine.best_time }}</span>
+                        <span class="wd-pill">📅 {{ issue.routine.frequency }}</span>
+                        <span class="wd-pill">🧘 {{ issue.poses | length }} Poses</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="wd-body">
+
+        <!-- DESCRIPTION -->
+        <h2 class="wd-sec-title">📖 About This Condition</h2>
+        <div class="wd-desc">{{ issue.description }}</div>
+
+        <!-- PRECAUTIONS -->
+        <h2 class="wd-sec-title">⚠️ Precautions</h2>
+        <div class="precautions-grid">
+            {% for prec in issue.precautions %}
+            <div class="precaution-item">
+                <div class="prec-icon">⚠️</div>
+                <div class="prec-text">{{ prec }}</div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- POSES -->
+        <h2 class="wd-sec-title">🧘 Recommended Poses ({{ issue.poses | length }})</h2>
+        <div class="women-poses-grid">
+            {% for pose in issue.poses %}
+            <div class="women-pose-card">
+                <div class="wp-num">{{ loop.index }}</div>
+                <div class="wp-name">{{ pose.name }}</div>
+                <div class="wp-sanskrit">{{ pose.sanskrit }}</div>
+                <div class="wp-duration">⏱ {{ pose.duration }} seconds</div>
+                <ul class="wp-benefits">
+                    {% for benefit in pose.benefits %}
+                    <li>{{ benefit }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- ACTIONS -->
+        <div class="wd-actions">
+            <a href="/women/{{ issue_id }}/poses" class="btn-women">
+                ▶ Start Full Session →
+            </a>
+            <a href="/diet/{{ issue_id }}" class="btn-secondary">
+                🥗 Diet Plan
+            </a>
+            <a href="/women" class="btn-secondary">
+                ← Back
+            </a>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
